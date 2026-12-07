@@ -1,42 +1,150 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <meta charset="utf-8">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <style>
-    body { font-family: -apple-system, sans-serif; padding: 16px; color: #222; }
-    h2 { margin-top: 0; font-size: 18px; }
-    .card { border: 1px solid #ddd; border-radius: 10px; padding: 12px; margin-bottom: 10px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
-    .card:hover { border-color: #00a86b; background: #f4fbf8; }
-    .sub { font-size: 12px; color: #666; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 14px; color: #1c1c1e; background: #f2f2f7; margin: 0; }
+    .box { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.07); }
+    h2 { margin: 0 0 6px 0; font-size: 18px; color: #0f172a; }
+    h3 { margin: 0 0 6px 0; font-size: 15px; color: #0284c7; }
+    p { margin: 0 0 8px 0; font-size: 13px; color: #475569; line-height: 1.45; }
+    .meter-card { border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-bottom: 8px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: #fff; }
+    .meter-card:hover { border-color: #0284c7; background: #f0f9ff; }
+    .badge { background: #e0f2fe; color: #0369a1; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; }
+    .rec-box { background: #f0f9ff; border-left: 4px solid #0284c7; padding: 10px 12px; border-radius: 8px; margin: 10px 0; }
+    .rec-box ol { margin: 6px 0 0 18px; padding: 0; font-size: 12.5px; color: #1e293b; }
+    .rec-box li { margin-bottom: 4px; }
+    label { display: block; font-size: 12.5px; font-weight: 600; margin-top: 10px; margin-bottom: 4px; color: #1e293b; }
+    input, select { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
+    .row { display: flex; gap: 8px; }
+    .row > div { flex: 1; }
+    .btn { width: 100%; margin-top: 14px; padding: 13px; border: none; border-radius: 10px; background: #0284c7; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .btn-sec { background: #e2e8f0; color: #334155; margin-top: 8px; padding: 10px; font-size: 13px; }
+    code { background: #e2e8f0; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <h2>Välj din elmätare (t.ex. Tibber Pulse)</h2>
-  <p class="sub">Elpris TunedByAGs läser av totalmätaren (kWh) exakt varje kvart.</p>
-  <div id="list">Söker efter elmätare i Homey...</div>
+  <!-- STEG 1: Välkommen & Välj Tibber Pulse -->
+  <div id="step1">
+    <div class="box">
+      <h2>Välkommen till Elpris TunedByAGs</h2>
+      <p>Appen följer din elförbrukning kvart för kvart i realtid, räknar ut din faktiska kostnad (elhandel + elnät + skatt + moms) och visar direkt om du slår dygnets och månadens snittpris.</p>
+      <p><strong>Förutsättning:</strong> Du behöver ha den officiella <em>Tibber-appen</em> installerad i Homey med din <strong>Tibber Pulse</strong>.</p>
+    </div>
+
+    <div class="box">
+      <h3>Steg 1 av 2: Välj din elmätare (Tibber Pulse)</h3>
+      <div id="list"><p>Söker efter elmätare i Homey...</p></div>
+    </div>
+  </div>
+
+  <!-- STEG 2: Snabbkonfiguration & Tibber API-token -->
+  <div id="step2" class="hidden">
+    <div class="box">
+      <h3>Steg 2 av 2: Snabbstart &amp; Tibber API-token</h3>
+      <p>Vald mätare: <strong id="selectedMeterName"></strong></p>
+
+      <label for="priceArea">Ditt elområde i Sverige</label>
+      <select id="priceArea">
+        <option value="SE1">SE1 – Norra Sverige (Luleå)</option>
+        <option value="SE2">SE2 – Norra Mellansverige (Sundsvall)</option>
+        <option value="SE3" selected>SE3 – Södra Mellansverige (Stockholm / Norrköping / Göteborg)</option>
+        <option value="SE4">SE4 – Södra Sverige (Malmö)</option>
+      </select>
+
+      <div class="rec-box">
+        <strong>Rekommenderas: Lägg in din Tibber API-token</strong>
+        <p style="margin-top:4px;">Med din token hämtar appen automatiskt hela din historik och läker eventuella luckor om din Pulse tappar Wi-Fi.</p>
+        <ol>
+          <li>Öppna <code>tibber.com</code> i din webbläsare och logga in med ditt Tibber-konto.</li>
+          <li>Klicka på <strong>Settings &rarr; Access Token &rarr; Create Token</strong>.</li>
+          <li>Kopiera nyckeln och klistra in den i rutan nedan:</li>
+        </ol>
+        <label for="tibberToken">Tibber API-token (valfritt men rekommenderas)</label>
+        <input type="text" id="tibberToken" placeholder="Klistra in din Tibber token här..." />
+
+        <label for="syncDays">Antal dagar historik att hämta direkt</label>
+        <select id="syncDays">
+          <option value="365" selected>365 dagar (Hela det senaste året – rekommenderas)</option>
+          <option value="30">30 dagar (Senaste månaden)</option>
+          <option value="14">14 dagar</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="gridTransfer">Elnätsöverföring (öre exkl. moms)</label>
+          <input type="number" id="gridTransfer" step="0.01" value="25.84" />
+        </div>
+        <div>
+          <label for="taxEnergy">Energiskatt (öre exkl. moms)</label>
+          <input type="number" id="taxEnergy" step="0.01" value="36.00" />
+        </div>
+      </div>
+
+      <p style="margin-top:8px; font-size:12px;"><em>Tips: Du kan när som helst finjustera säkring, elhandelspåslag och effekttariff under enhetens Avancerade inställningar.</em></p>
+
+      <button class="btn" id="finishBtn">Slutför &amp; Skapa elmätare &rarr;</button>
+      <button class="btn btn-sec" id="backBtn">&larr; Byt elmätare</button>
+    </div>
+  </div>
 
   <script>
-    Homey.emit('list_meters').then(meters => {
-      const list = document.getElementById('list');
+    var selectedMeter = null;
+
+    Homey.emit('list_meters').then(function (meters) {
+      var list = document.getElementById('list');
       if (!meters || meters.length === 0) {
-        list.innerHTML = '<p>Hittade ingen enhet med energimätare (meter_power). Kontrollera att Tibber Pulse är installerad.</p>';
+        list.innerHTML = '<p style="color:#b91c1c;"><strong>Hittade ingen elmätare!</strong><br/>Installera först den officiella Tibber-appen i Homey och lägg till din Tibber Pulse, kom sedan tillbaka hit.</p>';
         return;
       }
       list.innerHTML = '';
-      meters.forEach(m => {
-        const div = document.createElement('div');
-        div.className = 'card';
-        div.innerHTML = '<div><strong>' + m.name + '</strong><div class="sub">Mätarställning: ' + Number(m.currentKwh).toFixed(2) + ' kWh</div></div><div>Välj &rarr;</div>';
-        div.onclick = () => {
-          Homey.createDevice({
-            name: 'Elpris TunedByAGs (' + m.name + ')',
-            data: { id: 'elkostnad_' + m.id },
-            store: { sourceDeviceId: m.id }
-          }).then(() => Homey.done());
+      meters.forEach(function (m) {
+        var div = document.createElement('div');
+        div.className = 'meter-card';
+        div.innerHTML = '<div><strong>' + m.name + '</strong><div style="font-size:12px;color:#64748b;">Mätarställning: ' + Number(m.currentKwh).toFixed(2) + ' kWh</div></div><span class="badge">Välj &rarr;</span>';
+        div.onclick = function () {
+          selectedMeter = m;
+          document.getElementById('selectedMeterName').textContent = m.name;
+          document.getElementById('step1').classList.add('hidden');
+          document.getElementById('step2').classList.remove('hidden');
         };
         list.appendChild(div);
       });
     });
+
+    document.getElementById('backBtn').onclick = function () {
+      document.getElementById('step2').classList.add('hidden');
+      document.getElementById('step1').classList.remove('hidden');
+    };
+
+    document.getElementById('finishBtn').onclick = function () {
+      if (!selectedMeter) return;
+      var btn = document.getElementById('finishBtn');
+      btn.disabled = true;
+      btn.textContent = 'Skapar enhet och synkar...';
+
+      Homey.createDevice({
+        name: 'Elpris TunedByAGs (' + selectedMeter.name + ')',
+        data: { id: 'elkostnad_' + selectedMeter.id },
+        store: { sourceDeviceId: selectedMeter.id },
+        settings: {
+          price_area: document.getElementById('priceArea').value,
+          tibber_token: document.getElementById('tibberToken').value.trim(),
+          tibber_sync_days: Number(document.getElementById('syncDays').value) || 365,
+          grid_transfer: parseFloat(document.getElementById('gridTransfer').value) || 25.84,
+          tax_energy: parseFloat(document.getElementById('taxEnergy').value) || 36.00
+        }
+      }).then(function () {
+        Homey.done();
+      }).catch(function (err) {
+        btn.disabled = false;
+        btn.textContent = 'Slutför & Skapa elmätare ->';
+        alert('Kunde inte skapa enheten: ' + err);
+      });
+    };
   </script>
 </body>
 </html>

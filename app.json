@@ -1,6 +1,6 @@
 {
   "id": "se.tunedbyags.elpris",
-  "version": "1.7.2",
+  "version": "1.8.0",
   "compatibility": ">=12.1.0",
   "sdk": 3,
   "platforms": [
@@ -77,7 +77,11 @@
                 "en": "Tibber Personal API Token (Auto-sync E.ON data)",
                 "sv": "Tibber API-token (Självläkande synk mot E.ON-facit)"
               },
-              "value": ""
+              "value": "",
+              "hint": {
+                "en": "RECOMMENDED: Gives automatic history import and heals any Wi-Fi dropouts against official meter data. Get your free token at tibber.com -> Settings -> Access Token -> Create Token.",
+                "sv": "REKOMMENDERAS: Ger automatisk historikimport och läker eventuella Wi-Fi-bortfall mot officiella mätvärden. Hämta din nyckel gratis på tibber.com -> Logga in -> Create Token."
+              }
             },
             {
               "id": "tibber_sync_days",
@@ -90,6 +94,10 @@
               "attr": {
                 "min": 1,
                 "max": 400
+              },
+              "hint": {
+                "en": "How many days back to fetch from Tibber API on sync (e.g. 365 for full year, 14 for daily maintenance).",
+                "sv": "Hur många dagar bakåt som hämtas från Tibber vid synk (t.ex. 365 för hela året eller 14 för löpande underhåll)."
               }
             },
             {
@@ -129,7 +137,11 @@
                     "sv": "SE4 (Malmö)"
                   }
                 }
-              ]
+              ],
+              "hint": {
+                "en": "Your Swedish electricity bidding area: SE1 (Luleå), SE2 (Sundsvall), SE3 (Stockholm/Norrköping/Göteborg), SE4 (Malmö).",
+                "sv": "Ditt svenska elområde: SE1 (Norra), SE2 (Norra mellan), SE3 (Södra mellan, t.ex. Stockholm/Norrköping/Göteborg), SE4 (Södra)."
+              }
             },
             {
               "id": "vat_percent",
@@ -140,7 +152,11 @@
               },
               "value": 25,
               "min": 0,
-              "max": 50
+              "max": 50,
+              "hint": {
+                "en": "Swedish VAT rate (25%). All prices shown on the device include VAT.",
+                "sv": "Svensk moms (normalt 25 %). Alla priser och kostnader som visas på enheten räknas om inklusive moms."
+              }
             }
           ]
         },
@@ -159,7 +175,11 @@
                 "sv": "Tibber fast påslag (öre/kWh exkl. moms)"
               },
               "value": 6,
-              "step": 0.01
+              "step": 0.01,
+              "hint": {
+                "en": "Your electricity retailer surcharge in öre/kWh excl. VAT (e.g. 6.00 öre for Tibber).",
+                "sv": "Ditt elhandelsbolags påslag i öre/kWh exkl. moms (t.ex. 6,00 öre för Tibber)."
+              }
             },
             {
               "id": "tibber_variable",
@@ -169,7 +189,11 @@
                 "sv": "Rörlig inköpskostnad/elcert (öre/kWh exkl. moms)"
               },
               "value": 3.98,
-              "step": 0.01
+              "step": 0.01,
+              "hint": {
+                "en": "Variable certificate/origin fee in öre/kWh excl. VAT (e.g. 3.98 öre).",
+                "sv": "Rörliga kostnader / elcertifikat / ursprungsgarantier i öre/kWh exkl. moms (t.ex. 3,98 öre)."
+              }
             },
             {
               "id": "tibber_monthly",
@@ -179,7 +203,11 @@
                 "sv": "Tibber månadsavgift (kr/mån exkl. moms)"
               },
               "value": 39.2,
-              "step": 0.1
+              "step": 0.1,
+              "hint": {
+                "en": "Fixed monthly fee to your electricity retailer in SEK excl. VAT (e.g. 39.20 SEK = 49 SEK incl. VAT).",
+                "sv": "Fast månadsavgift till ditt elhandelsbolag i kr exkl. moms (t.ex. 39,20 kr = 49 kr inkl. moms)."
+              }
             }
           ]
         },
@@ -248,7 +276,11 @@
                     "sv": "63A"
                   }
                 }
-              ]
+              ],
+              "hint": {
+                "en": "Main fuse size of your house (16A-63A). Sets default monthly grid fee if manual fee is 0.",
+                "sv": "Husets huvudsäkring (16A–63A). Styr förvald fast nätavgift om du inte fyller i ett eget belopp nedan."
+              }
             },
             {
               "id": "grid_monthly",
@@ -258,7 +290,11 @@
                 "sv": "Elnät abonnemang (kr/mån exkl. moms)"
               },
               "value": 668,
-              "step": 1
+              "step": 1,
+              "hint": {
+                "en": "Fixed monthly grid fee in SEK excl. VAT from your grid operator invoice.",
+                "sv": "Fast månadsavgift till ditt elnätsbolag i kr exkl. moms (hittas på elnätsfakturan)."
+              }
             },
             {
               "id": "grid_transfer",
@@ -268,7 +304,11 @@
                 "sv": "Elöverföringsavgift (öre/kWh exkl. moms)"
               },
               "value": 25.84,
-              "step": 0.01
+              "step": 0.01,
+              "hint": {
+                "en": "Variable grid transfer fee in öre/kWh excl. VAT (e.g. 25.84 öre for E.ON).",
+                "sv": "Rörlig elöverföringsavgift i öre/kWh exkl. moms (t.ex. 25,84 öre hos E.ON)."
+              }
             },
             {
               "id": "tax_energy",
@@ -278,7 +318,11 @@
                 "sv": "Energiskatt (öre/kWh exkl. moms)"
               },
               "value": 36,
-              "step": 0.01
+              "step": 0.01,
+              "hint": {
+                "en": "Swedish energy tax in öre/kWh excl. VAT (e.g. 36.00 öre).",
+                "sv": "Energiskatt i öre/kWh exkl. moms (t.ex. 36,00 öre)."
+              }
             }
           ]
         },
@@ -345,7 +389,11 @@
                 "en": "Enable power peak tariff (kr/kW)",
                 "sv": "Aktivera effekttariff (kr/kW utöver/istället för säkring)"
               },
-              "value": false
+              "value": false,
+              "hint": {
+                "en": "Enable only if your grid operator charges a monthly kW peak fee (e.g. Ellevio, Vattenfall). Leave unchecked for standard fuse-only tariffs.",
+                "sv": "Bocka bara i detta om ditt elnätsbolag tar betalt per effekttopp (kr/kW, t.ex. Ellevio eller Vattenfall). Lämna urkryssad vid vanlig säkringstariff."
+              }
             },
             {
               "id": "power_tariff_kr_per_kw",
@@ -359,6 +407,10 @@
                 "min": 0,
                 "max": 500,
                 "step": 0.01
+              },
+              "hint": {
+                "en": "Grid operator kW peak price in SEK/kW excl. VAT (check your grid invoice).",
+                "sv": "Elnätsbolagets effektavgift i kr/kW exkl. moms (står på din elnätsfaktura)."
               }
             },
             {
@@ -373,6 +425,10 @@
                 "min": 1,
                 "max": 31,
                 "step": 1
+              },
+              "hint": {
+                "en": "How many highest hourly peaks from different days are averaged per month (usually 3).",
+                "sv": "Antal högsta timtoppar på olika dagar under månaden som snittas (vanligast är 3 dagar)."
               }
             },
             {
@@ -382,7 +438,11 @@
                 "en": "50% night weight (22:00-06:00, e.g. Ellevio)",
                 "sv": "50 % nattvikt kl. 22:00–06:00 (t.ex. Ellevio)"
               },
-              "value": true
+              "value": true,
+              "hint": {
+                "en": "Counts peaks between 22:00 and 06:00 at 50% weight (used by e.g. Ellevio).",
+                "sv": "Räknar effekttoppar nattetid (kl. 22:00–06:00) till halva vikten (50 %), vilket bl.a. Ellevio använder."
+              }
             }
           ]
         }
@@ -917,5 +977,11 @@
       "method": "POST",
       "path": "/importCsvHistory"
     }
+  },
+  "source": "https://github.com",
+  "homepage": "https://github.com",
+  "support": "https://github.com",
+  "bugs": {
+    "url": "https://github.com"
   }
 }
