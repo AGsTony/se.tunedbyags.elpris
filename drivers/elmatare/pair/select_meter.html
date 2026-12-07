@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font-family: -apple-system, sans-serif; padding: 16px; color: #222; }
+    h2 { margin-top: 0; font-size: 18px; }
+    .card { border: 1px solid #ddd; border-radius: 10px; padding: 12px; margin-bottom: 10px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .card:hover { border-color: #00a86b; background: #f4fbf8; }
+    .sub { font-size: 12px; color: #666; }
+  </style>
+</head>
+<body>
+  <h2>Välj din elmätare (t.ex. Tibber Pulse)</h2>
+  <p class="sub">Elpris TunedByAGs läser av totalmätaren (kWh) exakt varje kvart.</p>
+  <div id="list">Söker efter elmätare i Homey...</div>
+
+  <script>
+    Homey.emit('list_meters').then(meters => {
+      const list = document.getElementById('list');
+      if (!meters || meters.length === 0) {
+        list.innerHTML = '<p>Hittade ingen enhet med energimätare (meter_power). Kontrollera att Tibber Pulse är installerad.</p>';
+        return;
+      }
+      list.innerHTML = '';
+      meters.forEach(m => {
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = '<div><strong>' + m.name + '</strong><div class="sub">Mätarställning: ' + Number(m.currentKwh).toFixed(2) + ' kWh</div></div><div>Välj &rarr;</div>';
+        div.onclick = () => {
+          Homey.createDevice({
+            name: 'Elpris TunedByAGs (' + m.name + ')',
+            data: { id: 'elkostnad_' + m.id },
+            store: { sourceDeviceId: m.id }
+          }).then(() => Homey.done());
+        };
+        list.appendChild(div);
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elpris TunedByAGs – CSV-import</title>
+  <script type="text/javascript" src="/homey.js" data-origin="settings"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 16px; color: #1c1c1e; background: #f2f2f7; margin: 0; }
+    .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    h2 { margin-top: 0; font-size: 18px; }
+    p { font-size: 14px; color: #555; line-height: 1.4; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-top: 12px; margin-bottom: 4px; }
+    select, input[type="number"], input[type="file"] { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #d1d1d6; border-radius: 8px; font-size: 15px; background: #fff; }
+    .row { display: flex; gap: 10px; }
+    .row > div { flex: 1; }
+    button { width: 100%; margin-top: 16px; padding: 14px; border: none; border-radius: 10px; background: #007aff; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+    button:disabled { background: #a0c4ff; }
+    #status { margin-top: 12px; font-size: 14px; font-weight: 500; white-space: pre-line; }
+    .ok { color: #1b8a3d; }
+    .err { color: #d93025; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Kom igång (Snabbguide)</h2>
+    <p><strong>1. Live-mätning:</strong> Se till att Tibber-appen med Tibber Pulse är installerad i Homey.</p>
+    <p><strong>2. Tariffer &amp; Auto-synk:</strong> Öppna enheten <em>Elpris &amp; E.ON Elmätare -&gt; Avancerade inställningar</em> för att ställa in elområde, säkring, elnätsavgifter och din personliga <strong>Tibber API-token</strong> (hämtas på <code>tibber.com</code>) för automatisk historik och Wi-Fi-läkning.</p>
+    <p><strong>3. Effekttariff (valfritt):</strong> Har ditt elnätsbolag effektavgift (kr/kW) aktiverar du detta under enhetens <em>Avancerade inställningar</em> – då snittas månadens 3 högsta dygnstoppar (kW) automatiskt.</p>
+    <p><strong>4. Manuell CSV-import:</strong> Har du en kvarts-CSV från E.ON kan du läsa in den här nedan.</p>
+  </div>
+
+  <div class="card">
+    <h2>Importera E.ON / Elbolag CSV-fil</h2>
+    <p>Ladda ner din kvartsförbrukning (CSV) från Mitt E.ON i mobilen och välj filen nedan. Homey hämtar automatiskt verkliga spotpriser för hela perioden och beräknar dina exakta kostnader.</p>
+
+    <label for="area">Elområde</label>
+    <select id="area">
+      <option value="SE1">SE1 (Norra Sverige)</option>
+      <option value="SE2">SE2 (Norra Mellansverige)</option>
+      <option value="SE3" selected>SE3 (Södra Mellansverige / Stockholm / Norrköping)</option>
+      <option value="SE4">SE4 (Södra Sverige / Malmö)</option>
+    </select>
+
+    <div class="row">
+      <div>
+        <label for="tibberMarkup">Elhandels-påslag (öre exkl. moms)</label>
+        <input type="number" id="tibberMarkup" step="0.01" value="9.98" />
+      </div>
+      <div>
+        <label for="gridVar">Elnät + Energiskatt (öre exkl. moms)</label>
+        <input type="number" id="gridVar" step="0.01" value="61.84" />
+      </div>
+    </div>
+
+    <label for="vat">Moms (%)</label>
+    <input type="number" id="vat" step="1" value="25" />
+
+    <label for="csvFile">1. Välj CSV-fil från mobilen</label>
+    <input type="file" id="csvFile" accept=".csv,text/csv" />
+
+    <button id="importBtn">2. Läs in CSV och beräkna historik</button>
+    <div id="status"></div>
+  </div>
+
+  <script>
+    function onHomeyReady(Homey) {
+      Homey.ready();
+
+      var btn = document.getElementById('importBtn');
+      var statusEl = document.getElementById('status');
+
+      function setStatus(msg, cls) {
+        statusEl.className = cls || '';
+        statusEl.textContent = msg;
+      }
+
+      btn.addEventListener('click', async function () {
+        var fileInput = document.getElementById('csvFile');
+        if (!fileInput.files || !fileInput.files[0]) {
+          return setStatus('Välj en CSV-fil först!', 'err');
+        }
+
+        btn.disabled = true;
+        try {
+          setStatus('Läser CSV-filen i mobilen...');
+          var text = await fileInput.files[0].text();
+          var lines = text.split(/\r?\n/);
+          var quarters = [];
+          var totalKwh = 0;
+
+          for (var i = 0; i < lines.length; i++) {
+            var parts = lines[i].split(';');
+            if (parts.length >= 5 && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(parts[0])) {
+              if (parts[2].trim() !== 'Förbrukning') continue;
+              var startStr = parts[0].trim();
+              var q = startStr.slice(0, 10) + 'T' + startStr.slice(11, 16);
+              var d = startStr.slice(0, 10);
+              var k = parseFloat(parts[4].trim().replace(',', '.'));
+              if (!isNaN(k)) {
+                quarters.push({ q: q, d: d, k: k });
+                totalKwh += k;
+              }
+            }
+          }
+
+          if (quarters.length === 0) {
+            throw new Error('Hittade inga giltiga rader med "Förbrukning" i CSV-filen.');
+          }
+
+          
+          var CHUNK = 2500;
+          var totalChunks = Math.ceil(quarters.length / CHUNK);
+          var finalRes = null;
+
+          for (var c = 0; c < totalChunks; c++) {
+            var slice = quarters.slice(c * CHUNK, (c + 1) * CHUNK);
+            var isLast = (c === totalChunks - 1);
+            setStatus(isLast
+              ? 'Beräknar verkliga spotpriser på Homey (tar ca 15 sek)...'
+              : 'Skickar del ' + (c + 1) + ' av ' + totalChunks + ' till Homey...'
+            );
+            finalRes = await Homey.api('POST', '/importCsvHistory', {
+              reset: (c === 0),
+              finalize: isLast,
+              area: document.getElementById('area').value,
+              tibberAdd: parseFloat(document.getElementById('tibberMarkup').value) || 0,
+              gridVar: parseFloat(document.getElementById('gridVar').value) || 0,
+              vatMult: 1 + ((parseFloat(document.getElementById('vat').value) || 25) / 100),
+              quarters: slice
+            });
+          }
+
+          setStatus('KLART! Importerade ' + quarters.length + ' kvartar (' + totalKwh.toFixed(1) + ' kWh) med verkliga spotpriser!', 'ok');
+
+        } catch (err) {
+          setStatus('Fel vid import: ' + (err && err.message ? err.message : String(err)), 'err');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
+  </script>
+</body>
+</html>

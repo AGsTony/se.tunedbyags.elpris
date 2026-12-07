@@ -1,0 +1,921 @@
+{
+  "id": "se.tunedbyags.elpris",
+  "version": "1.7.2",
+  "compatibility": ">=12.1.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "en": "Elpris TunedByAGs",
+    "sv": "Elpris TunedByAGs"
+  },
+  "description": {
+    "en": "Real-time 15-minute spot price, grid fee, and savings tracker for Sweden (SE1-SE4). Unofficial community app compatible with Tibber Pulse and Swedish grid tariffs.",
+    "sv": "Realtidskoll på kvartspris, elnätsavgifter och faktisk besparing i Sverige (SE1-SE4). Oberoende app kompatibel med Tibber Pulse och svenska elnätstariffer."
+  },
+  "category": [
+    "energy"
+  ],
+  "author": {
+    "name": "TunedByAGs"
+  },
+  "drivers": [
+    {
+      "id": "elmatare",
+      "name": {
+        "en": "Elpris TunedByAGs Meter",
+        "sv": "Elpris TunedByAGs (Elmätare)"
+      },
+      "class": "sensor",
+      "capabilities": [
+        "meter_cost_saved_day",
+        "meter_cost_saved_month",
+        "meter_cost_saved_year",
+        "measure_power",
+        "meter_kwh_day",
+        "meter_kwh_month",
+        "meter_kwh_year",
+        "measure_price_avg_day",
+        "measure_price_my_day",
+        "measure_price_my_month",
+        "measure_price_my_year",
+        "measure_price_now",
+        "meter_cost_tibber_day",
+        "meter_cost_tibber_month",
+        "meter_cost_tibber_year",
+        "meter_cost_total_day",
+        "meter_cost_total_month",
+        "meter_cost_total_year",
+        "measure_peak_kw_month"
+      ],
+      "pair": [
+        {
+          "id": "list_devices",
+          "template": "list_devices",
+          "navigation": {
+            "next": "add_devices"
+          }
+        },
+        {
+          "id": "add_devices",
+          "template": "add_devices"
+        }
+      ],
+      "settings": [
+        {
+          "type": "group",
+          "label": {
+            "en": "Price Area & VAT",
+            "sv": "Elområde & Moms"
+          },
+          "children": [
+            {
+              "id": "tibber_token",
+              "type": "password",
+              "label": {
+                "en": "Tibber Personal API Token (Auto-sync E.ON data)",
+                "sv": "Tibber API-token (Självläkande synk mot E.ON-facit)"
+              },
+              "value": ""
+            },
+            {
+              "id": "tibber_sync_days",
+              "type": "number",
+              "label": {
+                "en": "Days to auto-sync from Tibber (e.g. 14 or 365)",
+                "sv": "Antal dagar att hämta från Tibber vid synk (t.ex. 14 eller 365)"
+              },
+              "value": 14,
+              "attr": {
+                "min": 1,
+                "max": 400
+              }
+            },
+            {
+              "id": "price_area",
+              "type": "dropdown",
+              "label": {
+                "en": "Electricity Price Area",
+                "sv": "Elprisområde"
+              },
+              "value": "SE3",
+              "values": [
+                {
+                  "id": "SE1",
+                  "label": {
+                    "en": "SE1 (Luleå)",
+                    "sv": "SE1 (Luleå)"
+                  }
+                },
+                {
+                  "id": "SE2",
+                  "label": {
+                    "en": "SE2 (Sundsvall)",
+                    "sv": "SE2 (Sundsvall)"
+                  }
+                },
+                {
+                  "id": "SE3",
+                  "label": {
+                    "en": "SE3 (Stockholm / Norrköping)",
+                    "sv": "SE3 (Stockholm / Norrköping)"
+                  }
+                },
+                {
+                  "id": "SE4",
+                  "label": {
+                    "en": "SE4 (Malmö)",
+                    "sv": "SE4 (Malmö)"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "vat_percent",
+              "type": "number",
+              "label": {
+                "en": "VAT (%)",
+                "sv": "Moms (%)"
+              },
+              "value": 25,
+              "min": 0,
+              "max": 50
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": {
+            "en": "Electricity Retail: Tibber (EXCL. VAT)",
+            "sv": "Elhandel: Tibber (anges EXKL. moms)"
+          },
+          "children": [
+            {
+              "id": "tibber_markup",
+              "type": "number",
+              "label": {
+                "en": "Tibber fixed markup (öre/kWh excl. VAT)",
+                "sv": "Tibber fast påslag (öre/kWh exkl. moms)"
+              },
+              "value": 6,
+              "step": 0.01
+            },
+            {
+              "id": "tibber_variable",
+              "type": "number",
+              "label": {
+                "en": "Variable purchase fee (öre/kWh excl. VAT)",
+                "sv": "Rörlig inköpskostnad/elcert (öre/kWh exkl. moms)"
+              },
+              "value": 3.98,
+              "step": 0.01
+            },
+            {
+              "id": "tibber_monthly",
+              "type": "number",
+              "label": {
+                "en": "Tibber monthly fee (SEK/mo excl. VAT)",
+                "sv": "Tibber månadsavgift (kr/mån exkl. moms)"
+              },
+              "value": 39.2,
+              "step": 0.1
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": {
+            "en": "Grid: E.ON & Energy Tax (EXCL. VAT)",
+            "sv": "Elnät: E.ON & Energiskatt (anges EXKL. moms)"
+          },
+          "children": [
+            {
+              "id": "fuse_size",
+              "type": "dropdown",
+              "label": {
+                "en": "Main fuse size (auto-fills fee)",
+                "sv": "Säkringsstorlek (fyller i standardavgift)"
+              },
+              "value": "20A",
+              "values": [
+                {
+                  "id": "16A_LOW",
+                  "label": {
+                    "en": "16A (Apartment / <=8000 kWh)",
+                    "sv": "16A (Lägenhet / <=8000 kWh)"
+                  }
+                },
+                {
+                  "id": "16A",
+                  "label": {
+                    "en": "16A (House)",
+                    "sv": "16A (Villa)"
+                  }
+                },
+                {
+                  "id": "20A",
+                  "label": {
+                    "en": "20A (Standard 668 SEK excl. VAT)",
+                    "sv": "20A (Standard 668 kr exkl. moms)"
+                  }
+                },
+                {
+                  "id": "25A",
+                  "label": {
+                    "en": "25A",
+                    "sv": "25A"
+                  }
+                },
+                {
+                  "id": "35A",
+                  "label": {
+                    "en": "35A",
+                    "sv": "35A"
+                  }
+                },
+                {
+                  "id": "50A",
+                  "label": {
+                    "en": "50A",
+                    "sv": "50A"
+                  }
+                },
+                {
+                  "id": "63A",
+                  "label": {
+                    "en": "63A",
+                    "sv": "63A"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "grid_monthly",
+              "type": "number",
+              "label": {
+                "en": "Grid fixed fee (SEK/mo excl. VAT)",
+                "sv": "Elnät abonnemang (kr/mån exkl. moms)"
+              },
+              "value": 668,
+              "step": 1
+            },
+            {
+              "id": "grid_transfer",
+              "type": "number",
+              "label": {
+                "en": "Grid transfer fee (öre/kWh excl. VAT)",
+                "sv": "Elöverföringsavgift (öre/kWh exkl. moms)"
+              },
+              "value": 25.84,
+              "step": 0.01
+            },
+            {
+              "id": "tax_energy",
+              "type": "number",
+              "label": {
+                "en": "Energy tax (öre/kWh excl. VAT)",
+                "sv": "Energiskatt (öre/kWh exkl. moms)"
+              },
+              "value": 36,
+              "step": 0.01
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": {
+            "en": "Initial Offset (optional)",
+            "sv": "Startsaldo (valfritt vid installation mitt i månad/år)"
+          },
+          "children": [
+            {
+              "id": "offset_month_kwh",
+              "type": "number",
+              "label": {
+                "en": "Already used this month (kWh)",
+                "sv": "Redan förbrukat denna månad (kWh)"
+              },
+              "value": 0,
+              "step": 0.1
+            },
+            {
+              "id": "offset_month_tibber_kr",
+              "type": "number",
+              "label": {
+                "en": "Already paid Tibber this month (SEK incl. VAT)",
+                "sv": "Redan betalt Tibber denna månad (kr inkl. moms)"
+              },
+              "value": 0,
+              "step": 0.1
+            },
+            {
+              "id": "offset_year_kwh",
+              "type": "number",
+              "label": {
+                "en": "Already used this year (kWh)",
+                "sv": "Redan förbrukat detta år (kWh)"
+              },
+              "value": 0,
+              "step": 0.1
+            },
+            {
+              "id": "offset_year_tibber_kr",
+              "type": "number",
+              "label": {
+                "en": "Already paid Tibber this year (SEK incl. VAT)",
+                "sv": "Redan betalt Tibber detta år (kr inkl. moms)"
+              },
+              "value": 0,
+              "step": 0.1
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": {
+            "en": "Power Tariff (kW Peak Fee - Optional)",
+            "sv": "Effekttariff / Effektavgift (kr/kW - Valfritt)"
+          },
+          "children": [
+            {
+              "id": "power_tariff_enabled",
+              "type": "checkbox",
+              "label": {
+                "en": "Enable power peak tariff (kr/kW)",
+                "sv": "Aktivera effekttariff (kr/kW utöver/istället för säkring)"
+              },
+              "value": false
+            },
+            {
+              "id": "power_tariff_kr_per_kw",
+              "type": "number",
+              "label": {
+                "en": "Power fee (SEK/kW excl. VAT)",
+                "sv": "Effektavgift (kr/kW exkl. moms, t.ex. 81.25)"
+              },
+              "value": 65,
+              "attr": {
+                "min": 0,
+                "max": 500,
+                "step": 0.01
+              }
+            },
+            {
+              "id": "power_tariff_top_days",
+              "type": "number",
+              "label": {
+                "en": "Number of peak days averaged per month (default 3)",
+                "sv": "Antal högsta dygnstoppar som snittas per månad (standard 3)"
+              },
+              "value": 3,
+              "attr": {
+                "min": 1,
+                "max": 31,
+                "step": 1
+              }
+            },
+            {
+              "id": "power_tariff_night_discount",
+              "type": "checkbox",
+              "label": {
+                "en": "50% night weight (22:00-06:00, e.g. Ellevio)",
+                "sv": "50 % nattvikt kl. 22:00–06:00 (t.ex. Ellevio)"
+              },
+              "value": true
+            }
+          ]
+        }
+      ],
+      "images": {
+        "small": "/drivers/elmatare/assets/images/small.png",
+        "large": "/drivers/elmatare/assets/images/large.png",
+        "xlarge": "/drivers/elmatare/assets/images/xlarge.png"
+      }
+    }
+  ],
+  "capabilities": {
+    "meter_cost_saved_day": {
+      "type": "number",
+      "title": {
+        "en": "Saved vs avg today",
+        "sv": "Diff mot snitt idag"
+      },
+      "units": {
+        "en": "kr",
+        "sv": "kr"
+      },
+      "decimals": 2,
+      "icon": "/assets/icons/meter_cost_saved_day.svg",
+      "getable": true,
+      "setable": false,
+      "insights": true
+    },
+    "meter_cost_saved_month": {
+      "type": "number",
+      "title": {
+        "en": "Saved vs avg month",
+        "sv": "Diff mot snitt månad"
+      },
+      "units": {
+        "en": "kr",
+        "sv": "kr"
+      },
+      "decimals": 2,
+      "icon": "/assets/icons/meter_cost_saved_month.svg",
+      "getable": true,
+      "setable": false,
+      "insights": true
+    },
+    "meter_cost_saved_year": {
+      "type": "number",
+      "title": {
+        "en": "Saved vs avg year",
+        "sv": "Diff mot snitt år"
+      },
+      "units": {
+        "en": "kr",
+        "sv": "kr"
+      },
+      "decimals": 2,
+      "icon": "/assets/icons/meter_cost_saved_year.svg",
+      "getable": true,
+      "setable": false,
+      "insights": true
+    },
+    "measure_power": {
+      "type": "number",
+      "title": {
+        "en": "Live Power (Pulse)",
+        "sv": "Effekt just nu (Pulse)"
+      },
+      "units": {
+        "en": "W",
+        "sv": "W"
+      },
+      "decimals": 0,
+      "icon": "/assets/icons/power_live.svg",
+      "getable": true,
+      "setable": false,
+      "insights": true
+    },
+    "meter_kwh_day": {
+      "type": "number",
+      "title": {
+        "en": "Consumption today",
+        "sv": "Förbrukning idag"
+      },
+      "units": {
+        "en": "kWh",
+        "sv": "kWh"
+      },
+      "decimals": 2,
+      "icon": "/assets/icons/meter_kwh_day.svg",
+      "getable": true,
+      "setable": false,
+      "insights": true
+    },
+    "meter_kwh_month": {
+      "type": "number",
+      "title": {
+        "en": "Consumption month",
+        "sv": "Förbrukning månad"
+      },
+      "units": {
+        "en": "kWh",
+        "sv": "kWh"
+      },
+      "decimals": 1,
+      "icon": "/assets/icons/meter_kwh_month.svg",
+      "getable": true,
+      "setable": false,
+      "insights": true
+    },
+    "meter_kwh_year": {
+      "type": "number",
+      "title": {
+        "en": "Consumption year",
+        "sv": "Förbrukning år"
+      },
+      "units": {
+        "en": "kWh",
+        "sv": "kWh"
+      },
+      "decimals": 1,
+      "icon": "/assets/icons/meter_kwh_year.svg",
+      "getable": true,
+      "setable": false,
+      "insights": true
+    },
+    "measure_price_avg_day": {
+      "type": "number",
+      "title": {
+        "en": "Market avg today",
+        "sv": "Marknadens snitt idag"
+      },
+      "units": {
+        "en": "öre/kWh",
+        "sv": "öre/kWh"
+      },
+      "decimals": 2,
+      "icon": "/assets/icons/measure_price_avg_day.svg",
+      "getable": true,
+      "setable": false,
+      "insights": true
+    },
+    "measure_price_my_day": {
+      "type": "number",
+      "title": {
+        "en": "My avg price today",
+        "sv": "Mitt snittpris idag"
+      },
+      "units": {
+        "en": "öre/kWh",
+        "sv": "öre/kWh"
+      },
+      "decimals": 2,
+      "icon": "/assets/icons/measure_price_my_day.svg",
+      "getable": true,
+      "setable": false,
+      "insights": true
+    },
+    "measure_price_my_month": {
+      "type": "number",
+      "title": {
+        "en": "My avg price month",
+        "sv": "Mitt snittpris månad"
+      },
+      "units": {
+        "en": "öre/kWh",
+        "sv": "öre/kWh"
+      },
+      "decimals": 2,
+      "icon": "/assets/icons/measure_price_my_month.svg",
+      "getable": true,
+      "setable": false,
+      "insights": true
+    },
+    "measure_price_my_year": {
+      "type": "number",
+      "title": {
+        "en": "My avg price year",
+        "sv": "Mitt snittpris år"
+      },
+      "units": {
+        "en": "öre/kWh",
+        "sv": "öre/kWh"
+      },
+      "decimals": 2,
+      "icon": "/assets/icons/measure_price_my_year.svg",
+      "getable": true,
+      "setable": false,
+      "insights": true
+    },
+    "measure_price_now": {
+      "type": "number",
+      "title": {
+        "en": "Spot price now",
+        "sv": "Spotpris nu"
+      },
+      "units": {
+        "en": "öre/kWh",
+        "sv": "öre/kWh"
+      },
+      "decimals": 2,
+      "icon": "/assets/icons/measure_price_now.svg",
+      "getable": true,
+      "setable": false,
+      "insights": true
+    },
+    "meter_cost_tibber_day": {
+      "type": "number",
+      "title": {
+        "en": "Tibber today",
+        "sv": "Tibber idag"
+      },
+      "units": {
+        "en": "kr",
+        "sv": "kr"
+      },
+      "decimals": 2,
+      "icon": "/assets/icons/meter_cost_tibber_day.svg",
+      "getable": true,
+      "setable": false,
+      "insights": true
+    },
+    "meter_cost_tibber_month": {
+      "type": "number",
+      "title": {
+        "en": "Tibber month",
+        "sv": "Tibber månad"
+      },
+      "units": {
+        "en": "kr",
+        "sv": "kr"
+      },
+      "decimals": 2,
+      "icon": "/assets/icons/meter_cost_tibber_month.svg",
+      "getable": true,
+      "setable": false,
+      "insights": true
+    },
+    "meter_cost_tibber_year": {
+      "type": "number",
+      "title": {
+        "en": "Tibber year",
+        "sv": "Tibber år"
+      },
+      "units": {
+        "en": "kr",
+        "sv": "kr"
+      },
+      "decimals": 2,
+      "icon": "/assets/icons/meter_cost_tibber_year.svg",
+      "getable": true,
+      "setable": false,
+      "insights": true
+    },
+    "meter_cost_total_day": {
+      "type": "number",
+      "title": {
+        "en": "Total incl. E.ON today",
+        "sv": "Total inkl. E.ON idag"
+      },
+      "units": {
+        "en": "kr",
+        "sv": "kr"
+      },
+      "decimals": 2,
+      "icon": "/assets/icons/meter_cost_total_day.svg",
+      "getable": true,
+      "setable": false,
+      "insights": true
+    },
+    "meter_cost_total_month": {
+      "type": "number",
+      "title": {
+        "en": "Total incl. E.ON month",
+        "sv": "Total inkl. E.ON månad"
+      },
+      "units": {
+        "en": "kr",
+        "sv": "kr"
+      },
+      "decimals": 2,
+      "icon": "/assets/icons/meter_cost_total_month.svg",
+      "getable": true,
+      "setable": false,
+      "insights": true
+    },
+    "meter_cost_total_year": {
+      "type": "number",
+      "title": {
+        "en": "Total incl. E.ON year",
+        "sv": "Total inkl. E.ON år"
+      },
+      "units": {
+        "en": "kr",
+        "sv": "kr"
+      },
+      "decimals": 2,
+      "icon": "/assets/icons/meter_cost_total_year.svg",
+      "getable": true,
+      "setable": false,
+      "insights": true
+    },
+    "measure_peak_kw_month": {
+      "type": "number",
+      "title": {
+        "en": "Monthly power peak avg",
+        "sv": "Effekttopp månad (snitt)"
+      },
+      "units": {
+        "en": "kW",
+        "sv": "kW"
+      },
+      "decimals": 2,
+      "insights": true,
+      "icon": "/assets/icons/measure_peak_kw_month.svg",
+      "getable": true,
+      "setable": false
+    }
+  },
+  "flow": {
+    "triggers": [
+      {
+        "id": "quarter_started",
+        "title": {
+          "en": "New quarter started",
+          "sv": "Ny kvart har startat"
+        },
+        "tokens": [
+          {
+            "name": "spot_price",
+            "type": "number",
+            "title": {
+              "en": "Spot price now (öre/kWh)",
+              "sv": "Spotpris nu (öre/kWh)"
+            }
+          },
+          {
+            "name": "day_avg_price",
+            "type": "number",
+            "title": {
+              "en": "Day avg price (öre/kWh)",
+              "sv": "Dagens snittpris (öre/kWh)"
+            }
+          },
+          {
+            "name": "my_day_avg_price",
+            "type": "number",
+            "title": {
+              "en": "My avg price today (öre/kWh)",
+              "sv": "Mitt snittpris idag (öre/kWh)"
+            }
+          },
+          {
+            "name": "saved_today",
+            "type": "number",
+            "title": {
+              "en": "Saved today (SEK)",
+              "sv": "Besparing idag (kr)"
+            }
+          }
+        ],
+        "args": []
+      },
+      {
+        "id": "day_summarized",
+        "title": {
+          "en": "Day summarized (23:59)",
+          "sv": "Dygnet har summerats (23:59)"
+        },
+        "tokens": [
+          {
+            "name": "kwh_day",
+            "type": "number",
+            "title": {
+              "en": "Consumption today (kWh)",
+              "sv": "Förbrukning idag (kWh)"
+            }
+          },
+          {
+            "name": "tibber_cost",
+            "type": "number",
+            "title": {
+              "en": "Tibber cost (SEK)",
+              "sv": "Tibber-kostnad (kr)"
+            }
+          },
+          {
+            "name": "total_cost",
+            "type": "number",
+            "title": {
+              "en": "Total cost incl. E.ON (SEK)",
+              "sv": "Totalkostnad inkl. E.ON (kr)"
+            }
+          },
+          {
+            "name": "saved_kr",
+            "type": "number",
+            "title": {
+              "en": "Saved vs avg price (SEK)",
+              "sv": "Sparat mot snittpris (kr)"
+            }
+          },
+          {
+            "name": "my_avg_ore",
+            "type": "number",
+            "title": {
+              "en": "My avg price (öre/kWh)",
+              "sv": "Mitt snittpris (öre/kWh)"
+            }
+          }
+        ],
+        "args": []
+      },
+      {
+        "id": "tomorrow_prices_missing",
+        "title": {
+          "en": "Tomorrow prices still missing after 21:00",
+          "sv": "Morgondagens elpriser saknas fortfarande efter 21:00"
+        },
+        "tokens": [],
+        "args": []
+      }
+    ],
+    "conditions": [
+      {
+        "id": "is_cheaper_than_avg",
+        "title": {
+          "en": "Current quarter is !{{cheaper|more expensive}} than day average",
+          "sv": "Aktuellt kvartspris är !{{billigare|dyrare}} än dagens snittpris"
+        },
+        "titleFormatted": {
+          "en": "Current quarter is at least [[percent]] % !{{cheaper|more expensive}} than day average",
+          "sv": "Aktuellt kvartspris är minst [[percent]] % !{{billigare|dyrare}} än dagens snittpris"
+        },
+        "args": [
+          {
+            "name": "percent",
+            "type": "number",
+            "min": 0,
+            "max": 90,
+            "placeholder": {
+              "en": "e.g. 15",
+              "sv": "t.ex. 15"
+            }
+          }
+        ]
+      },
+      {
+        "id": "is_cheapest_window",
+        "title": {
+          "en": "Now !{{is|is not}} in cheapest consecutive period",
+          "sv": "Nu !{{ingår|ingår inte}} i dygnets billigaste sammanhängande period"
+        },
+        "titleFormatted": {
+          "en": "Now !{{is|is not}} in cheapest consecutive [[hours]] hours",
+          "sv": "Nu !{{ingår|ingår inte}} i dygnets billigaste sammanhängande [[hours]] timmar"
+        },
+        "args": [
+          {
+            "name": "hours",
+            "type": "number",
+            "min": 1,
+            "max": 12,
+            "placeholder": {
+              "en": "e.g. 3",
+              "sv": "t.ex. 3"
+            }
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "update_meter_kwh",
+        "title": {
+          "en": "Update meter reading (kWh)",
+          "sv": "Uppdatera mätarställning (kWh)"
+        },
+        "titleFormatted": {
+          "en": "Update meter reading to [[kwh]] kWh",
+          "sv": "Uppdatera mätarställning till [[kwh]] kWh"
+        },
+        "args": [
+          {
+            "name": "kwh",
+            "type": "number",
+            "min": 0,
+            "step": 0.001,
+            "placeholder": {
+              "en": "kWh from Tibber Pulse",
+              "sv": "kWh från Tibber Pulse"
+            }
+          }
+        ]
+      },
+      {
+        "id": "force_fetch_prices",
+        "title": {
+          "en": "Fetch electricity prices manually now",
+          "sv": "Hämta elpriser manuellt nu"
+        },
+        "args": []
+      }
+    ]
+  },
+  "widgets": {
+    "elkostnad_dashboard": {
+      "name": {
+        "en": "Elpris TunedByAGs Overview",
+        "sv": "Elpris TunedByAGs Översikt"
+      },
+      "height": 360,
+      "api": {
+        "getStats": {
+          "method": "GET",
+          "path": "/stats"
+        }
+      },
+      "id": "elkostnad_dashboard",
+      "settings": []
+    }
+  },
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "brandColor": "#0284c7",
+  "permissions": [
+    "homey:manager:api"
+  ],
+  "api": {
+    "importCsvHistory": {
+      "method": "POST",
+      "path": "/importCsvHistory"
+    }
+  }
+}

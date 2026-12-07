@@ -1,0 +1,8 @@
+{
+  "name": "se.tunedbyags.elpris",
+  "version": "1.7.2",
+  "main": "app.js",
+  "dependencies": {
+    "homey-api": "^3.12.0"
+  }
+}
