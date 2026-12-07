@@ -26,3 +26,4 @@ Appen kombinerar Nord Pools **kvartspriser (SE1–SE4)** med din realtidsförbru
 
 ## Disclaimer
 Detta är en oberoende tredjepartsapp utvecklad av TunedByAGs och är inte affilierad med eller sponsrad av Tibber AB eller E.ON Sverige AB.
+
