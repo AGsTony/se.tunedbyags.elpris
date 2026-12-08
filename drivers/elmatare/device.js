@@ -158,7 +158,7 @@ class ElmatareDevice extends Homey.Device {
 
   async refreshRemoteTariffs() {
     try {
-      const url = ['https://githubusercontent.com', 'AGsTony', 'se.tunedbyags.elpris', 'main', 'tariffs.json'].join('/');
+      const url = ['https://raw.githubusercontent.com', 'AGsTony', 'se.tunedbyags.elpris', 'main', 'tariffs.json'].join('/');
       const data = await this.fetchJsonWithRedirect(url);
       if (data && data.gridOperators && data.gridOperators.eon) {
         this.liveTariffs = data;
@@ -578,10 +578,12 @@ class ElmatareDevice extends Homey.Device {
       const allQuarters = this._pendingCsvQuarters;
       this._pendingCsvQuarters = [];
 
-      const area = payload.area || 'SE3';
-      const tibberAdd = Number(payload.tibberAdd || 0);
-      const gridVar = Number(payload.gridVar || 0);
-      const vatMult = Number(payload.vatMult || 1.25);
+      const settings = this.getSettings();
+      const cfg = this.getActiveTariffConfig();
+      const area = payload.area || settings.price_area || 'SE3';
+      const tibberAdd = payload.tibberAdd !== undefined ? Number(payload.tibberAdd) : cfg.retailVarExVatOre;
+      const gridVar = payload.gridVar !== undefined ? Number(payload.gridVar) : (cfg.gridTransferExVatOre + cfg.energyTaxExVatOre);
+      const vatMult = payload.vatMult !== undefined ? Number(payload.vatMult) : cfg.vatMult;
 
       const uniqueDays = Array.from(new Set(allQuarters.map(q => q.d))).sort();
       const priceMap = {};
