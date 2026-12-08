@@ -26,7 +26,39 @@ class ElmatareDevice extends Homey.Device {
       years: {}
     };
 
+    this.liveTariffs = this.getStoreValue('liveTariffs') || null;
     this.registerFlowCards();
+    if (!this.history.reorderedCapsV205) {
+      const orderedV205 = ["meter_cost_saved_day","meter_cost_saved_month","meter_cost_saved_year","measure_power","measure_peak_kw_month","meter_cost_tibber_day","meter_cost_tibber_month","meter_cost_tibber_year","meter_kwh_day","meter_kwh_month","meter_kwh_year","measure_price_min_rem","measure_price_avg_day","measure_price_avg_month","measure_price_avg_year","measure_price_my_day","measure_price_my_month","measure_price_my_year","measure_price_level","meter_cost_est_month","measure_price_now","meter_cost_total_day","meter_cost_total_month","meter_cost_total_year"];
+      for (const cid of orderedV205) {
+        if (this.hasCapability(cid)) {
+          await this.removeCapability(cid).catch(() => {});
+        }
+      }
+      for (const cid of orderedV205) {
+        if (!this.hasCapability(cid)) {
+          await this.addCapability(cid).catch((err) => this.error('addCapability', cid, err.message));
+        }
+      }
+      this.history.reorderedCapsV205 = true;
+      await this.setStoreValue('history', this.history);
+    }
+
+    const ensureAllCapabilities_v202 = [
+      'measure_peak_kw_month',
+      'measure_price_avg_month',
+      'meter_cost_est_month',
+      'measure_price_level',
+      'measure_price_min_rem'
+    ];
+    for (const cid of ensureAllCapabilities_v202) {
+      if (!this.hasCapability(cid)) {
+        await this.addCapability(cid).catch((err) => this.error('addCapability', cid, err.message));
+      }
+    }
+
+    await this.refreshRemoteTariffs();
+    this.tariffInterval = this.homey.setInterval(() => this.refreshRemoteTariffs(), 12 * 60 * 60 * 1000);
     await this.ensurePricesLoaded();
     if (!this.history.spotCountRepairedV154) {
       const y2026 = this.history.years['2026'];
@@ -58,9 +90,88 @@ class ElmatareDevice extends Homey.Device {
   }
 
   
-  async syncFromTibberApi(daysBackOverride) {
+  
+  getActiveTariffConfig() {
     const settings = this.getSettings();
-    const token = (settings.tibber_token || '').trim();
+    const base = this.liveTariffs || require('../../tariffs.json');
+    const vatMult = 1.25;
+
+    const includeRetail = settings.include_retail_markup !== false;
+    const detectedRetailExVatOre = typeof this.history.detectedTibberAddExVatOre === 'number'
+      ? this.history.detectedTibberAddExVatOre
+      : (base.defaultRetailMarkupExVatOre || 12.70);
+
+    const retailVarExVatOre = includeRetail ? detectedRetailExVatOre : 0;
+    const retailFixedExVatKr = includeRetail ? (base.defaultRetailFixedExVatKr || 39.20) : 0;
+
+    const includeGrid = settings.include_grid_fees !== false;
+    if (!includeGrid) {
+      return {
+        vatMult,
+        retailVarExVatOre,
+        retailFixedExVatKr,
+        gridTransferExVatOre: 0,
+        energyTaxExVatOre: 0,
+        gridFixedExVatKr: 0,
+        powerTariffEnabled: false,
+        powerKrPerKwExVat: 0,
+        topDays: 3,
+        nightDiscount: false
+      };
+    }
+
+    const opKey = settings.grid_operator || 'eon';
+    const fuse = settings.fuse_size || '20A';
+    const energyTaxExVatOre = base.energyTaxExVatOre || 36.00;
+
+    if (opKey === 'custom') {
+      return {
+        vatMult,
+        retailVarExVatOre,
+        retailFixedExVatKr,
+        gridTransferExVatOre: Number(settings.custom_grid_transfer || 0),
+        energyTaxExVatOre,
+        gridFixedExVatKr: Number(settings.custom_grid_monthly || 0),
+        powerTariffEnabled: Boolean(settings.custom_power_tariff_enabled),
+        powerKrPerKwExVat: Number(settings.custom_power_kr_per_kw || 0),
+        topDays: 3,
+        nightDiscount: false
+      };
+    }
+
+    const op = (base.gridOperators && base.gridOperators[opKey]) || base.gridOperators.eon;
+    const fixedByFuse = (op.fixedMonthlyExVatKr && op.fixedMonthlyExVatKr[fuse]) || 668;
+
+    return {
+      vatMult,
+      retailVarExVatOre,
+      retailFixedExVatKr,
+      gridTransferExVatOre: op.transferExVatOre,
+      energyTaxExVatOre,
+      gridFixedExVatKr: fixedByFuse,
+      powerTariffEnabled: Boolean(op.powerTariffEnabled),
+      powerKrPerKwExVat: Number(op.powerKrPerKwExVat || 0),
+      topDays: Number(op.topDays || 3),
+      nightDiscount: Boolean(op.nightDiscount)
+    };
+  }
+
+  async refreshRemoteTariffs() {
+    try {
+      const url = ['https://githubusercontent.com', 'AGsTony', 'se.tunedbyags.elpris', 'main', 'tariffs.json'].join('/');
+      const data = await this.fetchJsonWithRedirect(url);
+      if (data && data.gridOperators && data.gridOperators.eon) {
+        this.liveTariffs = data;
+        await this.setStoreValue('liveTariffs', data);
+        this.log('Uppdaterade elnätstariffer från molnet (daterad ' + (data.updated || 'okänd') + ')');
+      }
+    } catch (e) {}
+  }
+
+  async syncFromTibberApi(daysBackOverride, tokenOverride) {
+    const settings = this.getSettings();
+    const appToken = this.homey.settings.get('tibber_token') || '';
+    const token = (tokenOverride || appToken || settings.tibber_token || '').trim();
     if (!token) return;
     if (this._isSyncingTibber) return;
     this._isSyncingTibber = true;
@@ -74,7 +185,7 @@ class ElmatareDevice extends Homey.Device {
         headers: {
           'Authorization': 'Bearer ' + token,
           'Content-Type': 'application/json',
-          'User-Agent': 'Elpris-TunedByAGs/1.4.6',
+          'User-Agent': 'Elpris-TunedByAGs/2.0.0',
           'Content-Length': Buffer.byteLength(body)
         }
       }, (res) => {
@@ -90,16 +201,27 @@ class ElmatareDevice extends Homey.Device {
     });
 
     try {
-      const daysToFetch = Number(daysBackOverride || settings.tibber_sync_days || 14);
-      const vatMult = 1 + (Number(settings.vat_percent || 25) / 100);
-      const tibberAdd = Number(settings.tibber_markup || 0) + Number(settings.tibber_variable || 0);
-      const gridVar = Number(settings.grid_transfer || 0) + Number(settings.tax_energy || 0);
-
+      const cfg = this.getActiveTariffConfig();
+      const appDays = Number(this.homey.settings.get('tibber_sync_days') || 0);
+      const daysToFetch = Number(daysBackOverride || appDays || settings.tibber_sync_days || 14);
       const qCount = Math.min(daysToFetch * 96, 9600);
-      let resp = await postGql(`{ viewer { homes { consumption(resolution: QUARTERLY, last: ${qCount}) { nodes { from to cost unitPrice consumption } } } } }`);
-      let homes = resp?.data?.viewer?.homes || [];
-      let homeWithData = homes.find(h => h.consumption && Array.isArray(h.consumption.nodes) && h.consumption.nodes.length > 0);
 
+      let resp = await postGql(`{ viewer { homes { currentSubscription { priceInfo { current { total energy tax } } } consumption(resolution: QUARTERLY, last: ${qCount}) { nodes { from to cost unitPrice consumption } } } } }`);
+      let homes = resp?.data?.viewer?.homes || [];
+      let homeObj = homes.find(h => h.currentSubscription || (h.consumption && Array.isArray(h.consumption.nodes)));
+
+      const currPrice = homeObj?.currentSubscription?.priceInfo?.current;
+      if (currPrice && typeof currPrice.total === 'number' && typeof currPrice.energy === 'number') {
+        const diffIncVatKr = currPrice.total - currPrice.energy;
+        const diffExVatOre = Math.round(((diffIncVatKr / cfg.vatMult) * 100) * 100) / 100;
+        if (diffExVatOre >= 0 && diffExVatOre < 100) {
+          this.history.detectedTibberAddExVatOre = diffExVatOre;
+          await this.setStoreValue('history', this.history);
+          this.log(`Auto-kalibrerade Tibber-påslag från API: ${diffExVatOre} öre/kWh exkl. moms`);
+        }
+      }
+
+      let homeWithData = homes.find(h => h.consumption && Array.isArray(h.consumption.nodes) && h.consumption.nodes.length > 0);
       if (!homeWithData) {
         const hCount = Math.min(daysToFetch * 24, 9600);
         resp = await postGql(`{ viewer { homes { consumption(resolution: HOURLY, last: ${hCount}) { nodes { from to cost unitPrice consumption } } } } }`);
@@ -107,88 +229,69 @@ class ElmatareDevice extends Homey.Device {
         homeWithData = homes.find(h => h.consumption && Array.isArray(h.consumption.nodes) && h.consumption.nodes.length > 0);
       }
 
-      if (!homeWithData) return;
+      if (!homeWithData) {
+        await this.recalculateCapabilities();
+        return;
+      }
 
       const nodes = homeWithData.consumption.nodes.filter(n => typeof n.consumption === 'number' && n.consumption >= 0);
-      if (nodes.length === 0) return;
-
+      const updatedCfg = this.getActiveTariffConfig();
       const syncedDays = {};
-      const syncedMonths = {};
-      const syncedYears = {};
 
       for (const n of nodes) {
         const qKey = this.getLocalQuarterKey(new Date(n.from));
         const dayKey = qKey.slice(0, 10);
-        const monthKey = qKey.slice(0, 7);
-        const yearKey = qKey.slice(0, 4);
         const kwh = n.consumption;
+
         if (!this.history.hours) this.history.hours = {};
         const hrKey = qKey.slice(0, 13);
         this.history.hours[hrKey] = Math.max(this.history.hours[hrKey] || 0, kwh);
 
-
         const unitIncVatOre = typeof n.unitPrice === 'number'
-          ? (n.unitPrice * 100) + (tibberAdd * vatMult)
-          : (this.getSpotOreForQuarter(qKey) + tibberAdd) * vatMult;
+          ? (n.unitPrice * 100) + (updatedCfg.retailVarExVatOre * updatedCfg.vatMult)
+          : (this.getSpotOreForQuarter(qKey) + updatedCfg.retailVarExVatOre) * updatedCfg.vatMult;
 
         const tibberKr = typeof n.cost === 'number' && n.cost > 0
-          ? n.cost + ((kwh * tibberAdd * vatMult) / 100)
+          ? n.cost + ((kwh * updatedCfg.retailVarExVatOre * updatedCfg.vatMult) / 100)
           : (kwh * unitIncVatOre) / 100;
 
-        const gridVarKr = (kwh * gridVar * vatMult) / 100;
+        const gridVarKr = (kwh * (updatedCfg.gridTransferExVatOre + updatedCfg.energyTaxExVatOre) * updatedCfg.vatMult) / 100;
 
         if (!syncedDays[dayKey]) syncedDays[dayKey] = { kwh: 0, tibberKr: 0, gridVarKr: 0 };
         syncedDays[dayKey].kwh += kwh;
         syncedDays[dayKey].tibberKr += tibberKr;
         syncedDays[dayKey].gridVarKr += gridVarKr;
-
-        if (!syncedMonths[monthKey]) syncedMonths[monthKey] = { kwh: 0, tibberKr: 0, gridVarKr: 0 };
-        syncedMonths[monthKey].kwh += kwh;
-        syncedMonths[monthKey].tibberKr += tibberKr;
-        syncedMonths[monthKey].gridVarKr += gridVarKr;
-
-        if (!syncedYears[yearKey]) syncedYears[yearKey] = { kwh: 0, tibberKr: 0, gridVarKr: 0 };
-        syncedYears[yearKey].kwh += kwh;
-        syncedYears[yearKey].tibberKr += tibberKr;
-        syncedYears[yearKey].gridVarKr += gridVarKr;
       }
 
       let healedDays = 0;
       for (const [dKey, sDay] of Object.entries(syncedDays)) {
-        const localDay = this.history.days[dKey];
-        if (!localDay || sDay.kwh > localDay.kwh + 0.05) {
+        const localDay = this.history.days[dKey] || { kwh: 0, tibberKr: 0, gridVarKr: 0 };
+        if (sDay.kwh > localDay.kwh + 0.05) {
+          const diffKwh = sDay.kwh - localDay.kwh;
+          const diffTibberKr = Math.max(0, sDay.tibberKr - localDay.tibberKr);
+          const diffGridVarKr = Math.max(0, sDay.gridVarKr - localDay.gridVarKr);
+
           this.history.days[dKey] = sDay;
+
+          const mKey = dKey.slice(0, 7);
+          const yKey = dKey.slice(0, 4);
+          if (!this.history.months[mKey]) this.history.months[mKey] = { kwh: 0, tibberKr: 0, gridVarKr: 0, spotSumOre: 0, spotCount: 0 };
+          this.history.months[mKey].kwh += diffKwh;
+          this.history.months[mKey].tibberKr += diffTibberKr;
+          this.history.months[mKey].gridVarKr += diffGridVarKr;
+
+          if (!this.history.years[yKey]) this.history.years[yKey] = { kwh: 0, tibberKr: 0, gridVarKr: 0, spotSumOre: 0, spotCount: 0 };
+          this.history.years[yKey].kwh += diffKwh;
+          this.history.years[yKey].tibberKr += diffTibberKr;
+          this.history.years[yKey].gridVarKr += diffGridVarKr;
+
           healedDays++;
         }
       }
 
-      for (const [mKey, sMonth] of Object.entries(syncedMonths)) {
-        const localMonth = this.history.months[mKey];
-        if (!localMonth || sMonth.kwh > localMonth.kwh + 0.1) {
-          this.history.months[mKey] = {
-            ...(localMonth || { spotSumOre: 0, spotCount: 0 }),
-            kwh: sMonth.kwh,
-            tibberKr: sMonth.tibberKr,
-            gridVarKr: sMonth.gridVarKr
-          };
-        }
-      }
-
-      for (const [yKey, sYear] of Object.entries(syncedYears)) {
-        const localYear = this.history.years[yKey];
-        if (!localYear || sYear.kwh > localYear.kwh + 0.1) {
-          this.history.years[yKey] = {
-            ...(localYear || { spotSumOre: 0, spotCount: 0 }),
-            kwh: sYear.kwh,
-            tibberKr: sYear.tibberKr,
-            gridVarKr: sYear.gridVarKr
-          };
-        }
-      }
-
+      await this.setStoreValue('history', this.history);
+      await this.recalculateCapabilities();
       if (healedDays > 0) {
-        await this.setStoreValue('history', this.history);
-        await this.recalculateCapabilities();
         this.log(`Tibber API-synk läkte ${healedDays} dagar!`);
       }
     } catch (err) {
@@ -244,14 +347,15 @@ class ElmatareDevice extends Homey.Device {
 
     if (deltaKwh > 0) {
       const settings = this.getSettings();
-      const vatMult = 1 + (Number(settings.vat_percent || 25) / 100);
+      const cfg = this.getActiveTariffConfig();
+      const vatMult = cfg.vatMult;
       const spotOreExVat = this.getSpotOreForQuarter(prevQKey);
       const spotOreIncVat = spotOreExVat * vatMult;
 
-      const tibberRateOreIncVat = (spotOreExVat + Number(settings.tibber_markup || 0) + Number(settings.tibber_variable || 0)) * vatMult;
+      const tibberRateOreIncVat = (spotOreExVat + cfg.retailVarExVatOre) * vatMult;
       const tibberQuarterKr = (deltaKwh * tibberRateOreIncVat) / 100;
 
-      const gridRateOreIncVat = (Number(settings.grid_transfer || 0) + Number(settings.tax_energy || 0)) * vatMult;
+      const gridRateOreIncVat = (cfg.gridTransferExVatOre + cfg.energyTaxExVatOre) * vatMult;
       const gridQuarterKr = (deltaKwh * gridRateOreIncVat) / 100;
 
       if (!this.history.days[dayKey]) this.history.days[dayKey] = { kwh: 0, tibberKr: 0, gridVarKr: 0 };
@@ -617,12 +721,13 @@ class ElmatareDevice extends Homey.Device {
     const yearKey = qKey.slice(0, 4);
 
     const settings = this.getSettings();
-    const vatMult = 1 + (Number(settings.vat_percent || 25) / 100);
-    const fixedMarkupIncVat = (Number(settings.tibber_markup || 0) + Number(settings.tibber_variable || 0)) * vatMult;
-    const gridVarRateIncVat = (Number(settings.grid_transfer || 0) + Number(settings.tax_energy || 0)) * vatMult;
+    const cfg = this.getActiveTariffConfig();
+    const vatMult = cfg.vatMult;
+    const fixedMarkupIncVat = cfg.retailVarExVatOre * vatMult;
+    const gridVarRateIncVat = (cfg.gridTransferExVatOre + cfg.energyTaxExVatOre) * vatMult;
 
-    const tibberFixedMonthKr = Number(settings.tibber_monthly || 0) * vatMult;
-    const gridFixedMonthKr = Number(settings.grid_monthly || 0) * vatMult;
+    const tibberFixedMonthKr = cfg.retailFixedExVatKr * vatMult;
+    const gridFixedMonthKr = cfg.gridFixedExVatKr * vatMult;
     const daysInCurrMonth = this.getDaysInMonth(Number(yearKey), Number(monthKey.slice(5, 7)));
     const fixedDayKr = (tibberFixedMonthKr + gridFixedMonthKr) / daysInCurrMonth;
 
@@ -632,9 +737,9 @@ class ElmatareDevice extends Homey.Device {
       ? (dayPrices.reduce((a, b) => a + b.ore, 0) / dayPrices.length) * vatMult
       : spotNowOre;
 
-    const monthPeakKw = this.getMonthlyPowerPeakKw(monthKey, Boolean(settings.power_tariff_night_discount));
-    const powerTariffEnabled = Boolean(settings.power_tariff_enabled);
-    const powerFeeKrPerKwIncVat = Number(settings.power_tariff_kr_per_kw || 0) * vatMult;
+    const monthPeakKw = this.getMonthlyPowerPeakKw(monthKey, cfg.nightDiscount);
+    const powerTariffEnabled = cfg.powerTariffEnabled;
+    const powerFeeKrPerKwIncVat = cfg.powerKrPerKwExVat * vatMult;
     const monthPowerFeeKr = powerTariffEnabled ? (monthPeakKw * powerFeeKrPerKwIncVat) : 0;
     const dayPowerFeeKr = monthPowerFeeKr / daysInCurrMonth;
 
@@ -649,7 +754,8 @@ class ElmatareDevice extends Homey.Device {
     const mTibberVarKr = mData.tibberKr + Number(settings.offset_month_tibber_kr || 0);
     const mAvgSpotOre = mData.spotCount > 0 ? mData.spotSumOre / mData.spotCount : dayAvgSpotOre;
     const myMonthOre = mKwh > 0 ? (mTibberVarKr * 100) / mKwh : myDayOre;
-    const monthWithoutQuarterKr = (mKwh * (mAvgSpotOre + fixedMarkupIncVat)) / 100;
+    const histMarkupIncVat = 9.98 * vatMult;
+    const monthWithoutQuarterKr = (mKwh * (mAvgSpotOre + histMarkupIncVat)) / 100;
     const monthSavedKr = mTibberVarKr - monthWithoutQuarterKr;
     const monthGridTotalKr = mData.gridVarKr + ((Number(settings.offset_month_kwh || 0) * gridVarRateIncVat) / 100) + gridFixedMonthKr + monthPowerFeeKr;
     const monthTotalKr = mTibberVarKr + tibberFixedMonthKr + monthGridTotalKr;
@@ -659,7 +765,7 @@ class ElmatareDevice extends Homey.Device {
     const yTibberVarKr = yData.tibberKr + Number(settings.offset_year_tibber_kr || 0);
     const yAvgSpotOre = yData.spotCount > 0 ? yData.spotSumOre / yData.spotCount : mAvgSpotOre;
     const myYearOre = yKwh > 0 ? (yTibberVarKr * 100) / yKwh : myMonthOre;
-    const yearWithoutQuarterKr = (yKwh * (yAvgSpotOre + fixedMarkupIncVat)) / 100;
+    const yearWithoutQuarterKr = (yKwh * (yAvgSpotOre + histMarkupIncVat)) / 100;
     const yearSavedKr = yTibberVarKr - yearWithoutQuarterKr;
     const monthsElapsed = Number(monthKey.slice(5, 7));
     const yearGridTotalKr = yData.gridVarKr + ((Number(settings.offset_year_kwh || 0) * gridVarRateIncVat) / 100) + (gridFixedMonthKr * monthsElapsed) + monthPowerFeeKr;
@@ -690,6 +796,50 @@ class ElmatareDevice extends Homey.Device {
     if (this.hasCapability('measure_peak_kw_month')) {
       await this.setCapabilityValue('measure_peak_kw_month', round2(monthPeakKw));
     }
+    // Rullande marknadssnitt för månaden (inkl. påslag & moms)
+    const marketMonthAvgIncVat = mAvgSpotOre + fixedMarkupIncVat;
+
+    // Estimerad totalkostnad för hela månaden baserat på hittillsvarande dygnsförbrukning
+    const dayOfMonth = Math.max(1, Number(dayKey.slice(8, 10)));
+    const avgDailyVarKr = (mTibberVarKr + mData.gridVarKr + ((Number(settings.offset_month_kwh || 0) * gridVarRateIncVat) / 100)) / dayOfMonth;
+    const estMonthTotalKr = (avgDailyVarKr * daysInCurrMonth) + tibberFixedMonthKr + gridFixedMonthKr + monthPowerFeeKr;
+
+    // Prisnivå just nu & lägsta pris kvar idag
+    let priceLevelLabel = 'Normal';
+    let minRemOre = spotNowOre + fixedMarkupIncVat;
+    if (dayPrices.length > 0) {
+      const sortedDay = [...dayPrices].map(p => p.ore).sort((a, b) => a - b);
+      const q25 = sortedDay[Math.floor(sortedDay.length * 0.25)];
+      const q75 = sortedDay[Math.floor(sortedDay.length * 0.75)];
+      const q85 = sortedDay[Math.floor(sortedDay.length * 0.85)];
+      const rawNow = this.getSpotOreForQuarter(qKey);
+      if (rawNow <= q25) priceLevelLabel = 'Låg (Billigast 25%)';
+      else if (rawNow >= q85) priceLevelLabel = 'Pristopp (Dyrast 15%)';
+      else if (rawNow >= q75) priceLevelLabel = 'Hög';
+
+      const remPrices = dayPrices.filter(p => p.key >= qKey).map(p => (p.ore * vatMult) + fixedMarkupIncVat);
+      if (remPrices.length > 0) {
+        minRemOre = Math.min(...remPrices);
+      }
+    }
+
+    const marketYearAvgIncVat = yAvgSpotOre + (typeof histMarkupIncVat === 'number' ? histMarkupIncVat : fixedMarkupIncVat);
+    if (this.hasCapability('measure_price_avg_year')) {
+      await this.setCapabilityValue('measure_price_avg_year', round2(marketYearAvgIncVat));
+    }
+    if (this.hasCapability('measure_price_avg_month')) {
+      await this.setCapabilityValue('measure_price_avg_month', round2(marketMonthAvgIncVat));
+    }
+    if (this.hasCapability('meter_cost_est_month')) {
+      await this.setCapabilityValue('meter_cost_est_month', Math.round(estMonthTotalKr));
+    }
+    if (this.hasCapability('measure_price_level')) {
+      await this.setCapabilityValue('measure_price_level', priceLevelLabel);
+    }
+    if (this.hasCapability('measure_price_min_rem')) {
+      await this.setCapabilityValue('measure_price_min_rem', round2(minRemOre));
+    }
+
   }
 
   async triggerDailySummary() {

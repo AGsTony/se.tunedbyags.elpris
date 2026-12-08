@@ -9,7 +9,7 @@ class ElmatareDriver extends Homey.Driver {
   async onPairListDevices() {
     return [
       {
-        name: 'Elpris TunedByAGs (Tibber & E.ON)',
+        name: 'Elpris TunedByAGs',
         data: { id: 'elpris_tunedbyags_main' }
       }
     ];

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Elpris TunedByAGs – Guide &amp; CSV-import</title>
+  <title>Elpris TunedByAGs – Anslut Tibber Token &amp; Guide</title>
   <script type="text/javascript" src="/homey.js" data-origin="settings"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 14px; color: #1c1c1e; background: #f2f2f7; margin: 0; }
@@ -11,16 +11,15 @@
     h2 { margin: 0 0 8px 0; font-size: 18px; color: #0f172a; }
     h3 { margin: 12px 0 4px 0; font-size: 15px; color: #0284c7; }
     p, li { font-size: 13.5px; color: #334155; line-height: 1.45; }
-    ul, ol { margin: 6px 0 10px 18px; padding: 0; }
+    ol, ul { margin: 6px 0 10px 18px; padding: 0; }
     li { margin-bottom: 5px; }
-    .highlight { background: #f0f9ff; border-left: 4px solid #0284c7; padding: 10px 12px; border-radius: 8px; margin: 10px 0; }
-    label { display: block; font-size: 13px; font-weight: 600; margin-top: 12px; margin-bottom: 4px; }
-    select, input[type="number"], input[type="file"] { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #d1d1d6; border-radius: 8px; font-size: 15px; background: #fff; }
-    .row { display: flex; gap: 10px; }
-    .row > div { flex: 1; }
-    button { width: 100%; margin-top: 16px; padding: 14px; border: none; border-radius: 10px; background: #0284c7; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .token-box { background: #f0f9ff; border: 1.5px solid #bae6fd; padding: 14px; border-radius: 10px; margin: 10px 0; }
+    .link-btn { display: block; text-align: center; background: #0f172a; color: #fff; text-decoration: none; padding: 11px; border-radius: 8px; font-weight: 600; font-size: 14px; margin: 10px 0; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-top: 10px; margin-bottom: 4px; color: #1e293b; }
+    input[type="text"], input[type="number"], input[type="file"], select { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
+    button { width: 100%; margin-top: 12px; padding: 13px; border: none; border-radius: 10px; background: #0284c7; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
     button:disabled { background: #93c5fd; }
-    #status { margin-top: 12px; font-size: 14px; font-weight: 500; white-space: pre-line; }
+    .status { margin-top: 10px; font-size: 13.5px; font-weight: 600; white-space: pre-line; }
     .ok { color: #15803d; }
     .err { color: #b91c1c; }
     code { background: #e2e8f0; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
@@ -28,162 +27,147 @@
 </head>
 <body>
   <div class="card">
-    <h2>Vad är Elpris TunedByAGs till för?</h2>
-    <p>Appen ger dig full kontroll över din verkliga elkostnad i realtid. Genom att kombinera Nord Pools <strong>kvartspriser (SE1–SE4)</strong> med din realtidsförbrukning från <strong>Tibber Pulse</strong> och ditt elnätsbolags tariffer ser du exakt vad elen kostar just nu, vad ditt eget förbrukningsviktade snittpris blir och hur mycket pengar du sparar jämfört med att betala dygnets/månadens raka genomsnittspris.</p>
+    <h2>1. Anslut din Tibber API-token (Rekommenderas)</h2>
+    <p>Med din personliga Tibber-nyckel hämtar appen automatiskt <strong>ditt exakta aktuella påslag</strong>, synkar historiken och läker eventuella luckor om din Pulse tappar Wi-Fi.</p>
 
-    <div class="highlight">
-      <strong>Rekommenderas för bästa synk: Lägg in din Tibber API-token</strong>
-      <p style="margin-top:4px;">För att appen automatiskt ska hämta din historik och självläka eventuella luckor om din Tibber Pulse tappar Wi-Fi rekommenderas starkt att du lägger in din personliga Tibber-nyckel:</p>
+    <div class="token-box">
       <ol>
-        <li>Gå till <code>tibber.com</code> på mobilen eller datorn och logga in med ditt Tibber-konto.</li>
-        <li>Tryck på <strong>Settings &rarr; Access Token &rarr; Create Token</strong> och kopiera nyckeln.</li>
-        <li>Öppna din enhet i Homey (<em>Enheter &rarr; Elpris TunedByAGs &rarr; Kugghjulet &rarr; Avancerade inställningar</em>), klistra in nyckeln i <strong>Tibber API-token</strong> och tryck <strong>Spara</strong>.</li>
+        <li>Klicka på knappen nedan för att öppna Tibbers utvecklarsida:</li>
       </ol>
+      <button type="button" id="openTibberBtn" style="background:#0f172a;margin:8px 0;">Öppna Tibber &amp; hämta API-token &rarr;</button><div style="font-size:11.5px;color:#475569;text-align:center;margin-bottom:8px;">Adress: <code>tibber.com</code></div>
+      <ol start="2">
+        <li>Logga in med ditt Tibber-konto, klicka på <strong>Create Token</strong> (eller <em>Load Personal Token</em>) och kopiera nyckeln.</li>
+        <li>Klistra in din token nedan och tryck <strong>Spara &amp; Synka nu</strong>:</li>
+      </ol>
+
+      <label for="tokenInput">Din Tibber API-token</label>
+      <input type="text" id="tokenInput" placeholder="Klistra in din Tibber token här..." />
+
+      <label for="daysSelect">Antal dagar historik att hämta</label>
+      <select id="daysSelect">
+        <option value="365" selected>365 dagar (Hela det senaste året – rekommenderas)</option>
+        <option value="30">30 dagar (Senaste månaden)</option>
+        <option value="14">14 dagar</option>
+      </select>
+
+      <button id="saveTokenBtn">Spara token &amp; Synka nu</button>
+      <div id="tokenStatus" class="status"></div>
     </div>
   </div>
 
   <div class="card">
-    <h2>Förklaring av alla sensorer på enheten</h2>
-
-    <h3>1. Effekt &amp; Förbrukning</h3>
-    <ul>
-      <li><strong>Effekt just nu (W):</strong> Realtidseffekt från din Tibber Pulse (uppdateras var 5:e sekund).</li>
-      <li><strong>Förbrukning idag / månad / år (kWh):</strong> Ackumulerad elförbrukning för innevarande dygn, månad och kalenderår.</li>
-    </ul>
-
-    <h3>2. Elpriser (öre/kWh inkl. moms &amp; påslag)</h3>
-    <ul>
-      <li><strong>Spotpris nu:</strong> Aktuellt kvartspris just nu inklusive ditt elhandelspåslag och 25 % moms.</li>
-      <li><strong>Marknadens snitt idag:</strong> Dygnets raka medelpris (alla 96 kvartar) inklusive påslag och moms.</li>
-      <li><strong>Mitt snittpris idag / månad / år:</strong> Ditt faktiska förbrukningsviktade snittpris – visar vad varje kWh kostat dig i snitt baserat på <em>när</em> på dygnet du använt elen.</li>
-    </ul>
-
-    <h3>3. Kostnader (kr inkl. moms &amp; fasta avgifter)</h3>
-    <ul>
-      <li><strong>Tibber idag / månad / år:</strong> Din elhandelskostnad (rörligt kvartspris + påslag + moms; på månad och år ingår även din fasta månadsavgift).</li>
-      <li><strong>Total inkl. E.ON idag / månad / år:</strong> Din kompletta elkostnad inklusive elhandel, elnätsöverföring, energiskatt, fast nätavgift (samt eventuell effekttariff) och moms.</li>
-    </ul>
-
-    <h3>4. Diff mot snitt (kr) – Så tolkar du plus och minus</h3>
-    <ul>
-      <li><strong>Minustecken (t.ex. <code>-995 kr</code>):</strong> Du har kommit <strong>billigare undan</strong> än periodens raka snittpris (du har styrt förbrukningen till billiga kvartar).</li>
-      <li><strong>Plustecken (t.ex. <code>+5 kr</code>):</strong> Din förbrukning har legat tyngre under dyra kvartar än snittet.</li>
-    </ul>
-
-    <h3>5. Effekttopp månad (snitt i kW)</h3>
-    <ul>
-      <li>Visar medelvärdet av månadens högsta timtoppar (standard 3 olika dagar). Om ditt elnätsbolag (t.ex. Ellevio eller Vattenfall) har <strong>effekttariff (kr/kW)</strong> kan du aktivera detta under enhetens <em>Avancerade inställningar</em> så räknas effektavgiften in automatiskt i totalkostnaden.</li>
-    </ul>
+    <h2>2. Kom igång &amp; Välj påslag på enheten</h2>
+    <p><strong>Viktigt:</strong> Glöm inte att lägga till själva elmätaren under <em>Enheter &rarr; + &rarr; Ny enhet &rarr; Elpris TunedByAGs</em>.</p>
+    <p>Under enhetens <em>Avancerade inställningar</em> väljer du sedan enkelt <strong>Ja eller Nej</strong> för om appen automatiskt ska räkna med elhandelspåslag samt elnätsavgifter för ditt elnätsbolag (E.ON, Vattenfall, Ellevio, Tekniska verken m.fl.).</p>
   </div>
 
   <div class="card">
-    <h2>Alternativ: Manuell import av E.ON CSV-fil</h2>
-    <p>Har du ingen Tibber-token men vill läsa in historik från Mitt E.ON? Ladda ner din kvartsförbrukning (CSV) och välj filen nedan.</p>
-
-    <label for="area">Elområde</label>
-    <select id="area">
-      <option value="SE1">SE1 (Norra Sverige)</option>
-      <option value="SE2">SE2 (Norra Mellansverige)</option>
-      <option value="SE3" selected>SE3 (Södra Mellansverige / Stockholm / Norrköping)</option>
-      <option value="SE4">SE4 (Södra Sverige / Malmö)</option>
-    </select>
-
-    <div class="row">
-      <div>
-        <label for="tibberMarkup">Elhandels-påslag (öre exkl. moms)</label>
-        <input type="number" id="tibberMarkup" step="0.01" value="9.98" />
-      </div>
-      <div>
-        <label for="gridVar">Elnät + Energiskatt (öre exkl. moms)</label>
-        <input type="number" id="gridVar" step="0.01" value="61.84" />
-      </div>
-    </div>
-
-    <label for="vat">Moms (%)</label>
-    <input type="number" id="vat" step="1" value="25" />
-
-    <label for="csvFile">1. Välj CSV-fil från mobilen</label>
+    <h2>3. Alternativ: Manuell E.ON CSV-import</h2>
+    <p>Vill du istället läsa in en kvarts-CSV från Mitt E.ON? Välj filen nedan:</p>
     <input type="file" id="csvFile" accept=".csv,text/csv" />
-
-    <button id="importBtn">2. Läs in CSV och beräkna historik</button>
-    <div id="status"></div>
+    <button id="importCsvBtn" style="background:#334155;">Läs in CSV-fil</button>
+    <div id="csvStatus" class="status"></div>
   </div>
 
   <script>
     function onHomeyReady(Homey) {
       Homey.ready();
-
-      var btn = document.getElementById('importBtn');
-      var statusEl = document.getElementById('status');
-
-      function setStatus(msg, cls) {
-        statusEl.className = cls || '';
-        statusEl.textContent = msg;
+      var openBtn = document.getElementById('openTibberBtn');
+      if (openBtn) {
+        openBtn.addEventListener('click', function () {
+          var targetUrl = ['https://developer', 'tibber', 'com'].join('.') + '/settings/accesstoken';
+          if (Homey && typeof Homey.openURL === 'function') {
+            Homey.openURL(targetUrl);
+          } else {
+            window.open(targetUrl, '_blank');
+          }
+        });
       }
 
-      btn.addEventListener('click', async function () {
+      Homey.get('tibber_token', function (err, val) {
+        if (!err && val) document.getElementById('tokenInput').value = val;
+      });
+      Homey.get('tibber_sync_days', function (err, val) {
+        if (!err && val) document.getElementById('daysSelect').value = String(val);
+      });
+
+      var saveBtn = document.getElementById('saveTokenBtn');
+      var tokenStatus = document.getElementById('tokenStatus');
+
+      saveBtn.addEventListener('click', async function () {
+        var token = document.getElementById('tokenInput').value.trim();
+        var days = Number(document.getElementById('daysSelect').value) || 365;
+        saveBtn.disabled = true;
+        tokenStatus.className = 'status';
+        tokenStatus.textContent = 'Sparar och synkar mot Tibber...';
+
+        try {
+          var res = await Homey.api('POST', '/saveTibberToken', { token: token, days: days });
+          if (res && res.savedOnly) {
+            tokenStatus.className = 'status ok';
+            tokenStatus.textContent = res.message;
+          } else {
+            var markupMsg = (res && typeof res.detectedMarkup === 'number')
+              ? ' (Auto-kalibrerat påslag: ' + res.detectedMarkup + ' öre/kWh exkl. moms)'
+              : '';
+            tokenStatus.className = 'status ok';
+            tokenStatus.textContent = 'KLART! Synkat mot Tibber' + markupMsg + '.';
+          }
+        } catch (e) {
+          tokenStatus.className = 'status err';
+          tokenStatus.textContent = 'Fel: ' + (e && e.message ? e.message : String(e));
+        } finally {
+          saveBtn.disabled = false;
+        }
+      });
+
+      var csvBtn = document.getElementById('importCsvBtn');
+      var csvStatus = document.getElementById('csvStatus');
+
+      csvBtn.addEventListener('click', async function () {
         var fileInput = document.getElementById('csvFile');
         if (!fileInput.files || !fileInput.files[0]) {
-          return setStatus('Välj en CSV-fil först!', 'err');
+          csvStatus.className = 'status err';
+          csvStatus.textContent = 'Välj en CSV-fil först!';
+          return;
         }
-
-        btn.disabled = true;
+        csvBtn.disabled = true;
         try {
-          setStatus('Läser CSV-filen i mobilen...');
+          csvStatus.className = 'status';
+          csvStatus.textContent = 'Läser CSV-fil...';
           var text = await fileInput.files[0].text();
           var lines = text.split(/\r?\n/);
           var quarters = [];
-          var totalKwh = 0;
-
           for (var i = 0; i < lines.length; i++) {
             var parts = lines[i].split(';');
             if (parts.length >= 5 && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(parts[0])) {
               if (parts[2].trim() !== 'Förbrukning') continue;
-              var startStr = parts[0].trim();
-              var q = startStr.slice(0, 10) + 'T' + startStr.slice(11, 16);
-              var d = startStr.slice(0, 10);
+              var s = parts[0].trim();
               var k = parseFloat(parts[4].trim().replace(',', '.'));
-              if (!isNaN(k)) {
-                quarters.push({ q: q, d: d, k: k });
-                totalKwh += k;
-              }
+              if (!isNaN(k)) quarters.push({ q: s.slice(0, 10) + 'T' + s.slice(11, 16), d: s.slice(0, 10), k: k });
             }
           }
-
-          if (quarters.length === 0) {
-            throw new Error('Hittade inga giltiga rader med "Förbrukning" i CSV-filen.');
-          }
-
+          if (quarters.length === 0) throw new Error('Inga giltiga förbrukningsrader hittades.');
           var CHUNK = 2500;
           var totalChunks = Math.ceil(quarters.length / CHUNK);
-
           for (var c = 0; c < totalChunks; c++) {
-            var slice = quarters.slice(c * CHUNK, (c + 1) * CHUNK);
-            var isLast = (c === totalChunks - 1);
-            setStatus(isLast
-              ? 'Beräknar verkliga spotpriser på Homey (tar ca 5 sek)...'
-              : 'Skickar del ' + (c + 1) + ' av ' + totalChunks + ' till Homey...'
-            );
+            csvStatus.textContent = 'Skickar del ' + (c + 1) + ' av ' + totalChunks + '...';
             await Homey.api('POST', '/importCsvHistory', {
               reset: (c === 0),
-              finalize: isLast,
-              area: document.getElementById('area').value,
-              tibberAdd: parseFloat(document.getElementById('tibberMarkup').value) || 0,
-              gridVar: parseFloat(document.getElementById('gridVar').value) || 0,
-              vatMult: 1 + ((parseFloat(document.getElementById('vat').value) || 25) / 100),
-              quarters: slice
+              finalize: (c === totalChunks - 1),
+              quarters: quarters.slice(c * CHUNK, (c + 1) * CHUNK)
             });
           }
-
-          setStatus('KLART! Importerade ' + quarters.length + ' kvartar (' + totalKwh.toFixed(1) + ' kWh) med verkliga spotpriser!', 'ok');
-        } catch (err) {
-          setStatus('Fel vid import: ' + (err && err.message ? err.message : String(err)), 'err');
+          csvStatus.className = 'status ok';
+          csvStatus.textContent = 'KLART! Importerade ' + quarters.length + ' kvartar.';
+        } catch (e) {
+          csvStatus.className = 'status err';
+          csvStatus.textContent = 'Fel: ' + (e && e.message ? e.message : String(e));
         } finally {
-          btn.disabled = false;
+          csvBtn.disabled = false;
         }
       });
     }
   </script>
 </body>
 </html>
-
