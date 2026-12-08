@@ -1,3 +1,0 @@
-# Elpris TunedByAGs
-
-Elpris TunedByAGs följer din elförbrukning kvart för kvart i realtid i Sverige (SE1–SE4)...
