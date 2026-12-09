@@ -111,7 +111,9 @@
               ? ' (Auto-kalibrerat påslag: ' + res.detectedMarkup + ' öre/kWh exkl. moms)'
               : '';
             tokenStatus.className = 'status ok';
-            tokenStatus.textContent = 'KLART! Synkat mot Tibber' + markupMsg + '.';
+            var homeMsg = (res && res.syncInfo && res.syncInfo.homeTag) ? (' | Hem: ' + res.syncInfo.homeTag) : '';
+            var rangeMsg = (res && res.syncInfo && res.syncInfo.oldestDate) ? (' | Från: ' + res.syncInfo.oldestDate + ' | År: ' + res.syncInfo.syncedYearKwh + ' kWh' + homeMsg) : homeMsg;
+            tokenStatus.textContent = 'KLART! Synkat mot Tibber' + markupMsg + rangeMsg;
           }
         } catch (e) {
           tokenStatus.className = 'status err';
