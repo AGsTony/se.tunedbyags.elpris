@@ -1,0 +1,110 @@
+{
+  "updated": "2026-12-08",
+  "defaultRetailMarkupExVatOre": 12.7,
+  "defaultRetailFixedExVatKr": 39.2,
+  "energyTaxExVatOre": 36,
+  "gridOperators": {
+    "eon": {
+      "name": "E.ON Energidistribution",
+      "transferExVatOre": 25.84,
+      "fixedMonthlyExVatKr": {
+        "16A_LOW": 193,
+        "16A": 510,
+        "20A": 668,
+        "25A": 859,
+        "35A": 1251,
+        "50A": 1867,
+        "63A": 2423
+      },
+      "powerTariffEnabled": false,
+      "powerKrPerKwExVat": 0,
+      "topDays": 3,
+      "nightDiscount": false
+    },
+    "vattenfall": {
+      "name": "Vattenfall Eldistribution",
+      "transferExVatOre": 24.5,
+      "fixedMonthlyExVatKr": {
+        "16A_LOW": 210,
+        "16A": 465,
+        "20A": 635,
+        "25A": 820,
+        "35A": 1190,
+        "50A": 1760,
+        "63A": 2290
+      },
+      "powerTariffEnabled": false,
+      "powerKrPerKwExVat": 0,
+      "topDays": 3,
+      "nightDiscount": false
+    },
+    "ellevio": {
+      "name": "Ellevio (inkl. effekttariff)",
+      "transferExVatOre": 16,
+      "fixedMonthlyExVatKr": {
+        "16A_LOW": 292,
+        "16A": 292,
+        "20A": 440,
+        "25A": 580,
+        "35A": 890,
+        "50A": 1320,
+        "63A": 1750
+      },
+      "powerTariffEnabled": true,
+      "powerKrPerKwExVat": 65,
+      "topDays": 3,
+      "nightDiscount": true
+    },
+    "tekniskaverken": {
+      "name": "Tekniska verken Nät",
+      "transferExVatOre": 19.2,
+      "fixedMonthlyExVatKr": {
+        "16A_LOW": 240,
+        "16A": 390,
+        "20A": 540,
+        "25A": 710,
+        "35A": 1050,
+        "50A": 1560,
+        "63A": 2040
+      },
+      "powerTariffEnabled": true,
+      "powerKrPerKwExVat": 52,
+      "topDays": 3,
+      "nightDiscount": false
+    },
+    "goteborg": {
+      "name": "Göteborg Energi Nät",
+      "transferExVatOre": 18.4,
+      "fixedMonthlyExVatKr": {
+        "16A_LOW": 220,
+        "16A": 360,
+        "20A": 495,
+        "25A": 650,
+        "35A": 960,
+        "50A": 1420,
+        "63A": 1880
+      },
+      "powerTariffEnabled": true,
+      "powerKrPerKwExVat": 48,
+      "topDays": 3,
+      "nightDiscount": false
+    },
+    "malarenergi": {
+      "name": "Mälarenergi Elnät",
+      "transferExVatOre": 21.6,
+      "fixedMonthlyExVatKr": {
+        "16A_LOW": 230,
+        "16A": 420,
+        "20A": 570,
+        "25A": 745,
+        "35A": 1090,
+        "50A": 1610,
+        "63A": 2120
+      },
+      "powerTariffEnabled": false,
+      "powerKrPerKwExVat": 0,
+      "topDays": 3,
+      "nightDiscount": false
+    }
+  }
+}

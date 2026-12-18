@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 14px; color: #1c1c1e; background: #f2f2f7; margin: 0; }
+    .box { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.07); }
+    h2 { margin: 0 0 6px 0; font-size: 18px; color: #0f172a; }
+    h3 { margin: 0 0 6px 0; font-size: 15px; color: #0284c7; }
+    p { margin: 0 0 8px 0; font-size: 13px; color: #475569; line-height: 1.45; }
+    .meter-card { border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-bottom: 8px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: #fff; }
+    .meter-card:hover { border-color: #0284c7; background: #f0f9ff; }
+    .badge { background: #e0f2fe; color: #0369a1; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; }
+    label { display: block; font-size: 12.5px; font-weight: 600; margin-top: 10px; margin-bottom: 4px; color: #1e293b; }
+    select { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
+    .btn { width: 100%; margin-top: 14px; padding: 13px; border: none; border-radius: 10px; background: #0284c7; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .btn-sec { background: #e2e8f0; color: #334155; margin-top: 8px; padding: 10px; font-size: 13px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div id="step1">
+    <div class="box">
+      <h2>Steg 1: Välj din Tibber Pulse</h2>
+      <p>Välj den elmätare i Homey som läser din elförbrukning i realtid.</p>
+      <div id="list"><p>Söker efter elmätare i Homey...</p></div>
+    </div>
+  </div>
+
+  <div id="step2" class="hidden">
+    <div class="box">
+      <h3>Steg 2: Välj elområde &amp; elnätsbolag</h3>
+      <p>Vald mätare: <strong id="selectedMeterName"></strong></p>
+
+      <label for="priceArea">Elområde i Sverige</label>
+      <select id="priceArea">
+        <option value="SE1">SE1 – Norra Sverige</option>
+        <option value="SE2">SE2 – Norra Mellansverige</option>
+        <option value="SE3" selected>SE3 – Södra Mellansverige</option>
+        <option value="SE4">SE4 – Södra Sverige</option>
+      </select>
+
+      <label for="gridOp">Välj ditt elnätsbolag (alla avgifter &amp; moms läggs på automatiskt)</label>
+      <select id="gridOp">
+        <option value="eon" selected>E.ON Energidistribution</option>
+        <option value="vattenfall">Vattenfall Eldistribution</option>
+        <option value="ellevio">Ellevio (inkl. effekttariff)</option>
+        <option value="tekniskaverken">Tekniska verken Nät</option>
+        <option value="goteborg">Göteborg Energi Nät</option>
+        <option value="malarenergi">Mälarenergi Elnät</option>
+        <option value="custom">Annat elnätsbolag</option>
+      </select>
+
+      <label for="fuseSize">Huvudsäkring</label>
+      <select id="fuseSize">
+        <option value="16A_LOW">16A (Lägenhet)</option>
+        <option value="16A">16A (Villa)</option>
+        <option value="20A" selected>20A</option>
+        <option value="25A">25A</option>
+        <option value="35A">35A</option>
+      </select>
+
+      <p style="margin-top:10px; font-size:12px;"><em>Tips: Gå sedan till Appar &rarr; Elpris TunedByAGs &rarr; Konfigurera app för att ansluta din Tibber API-token med ett klick.</em></p>
+
+      <button class="btn" id="finishBtn">Skapa elmätare &rarr;</button>
+      <button class="btn btn-sec" id="backBtn">&larr; Byt elmätare</button>
+    </div>
+  </div>
+
+  <script>
+    var selectedMeter = null;
+    Homey.emit('list_meters').then(function (meters) {
+      var list = document.getElementById('list');
+      if (!meters || meters.length === 0) {
+        list.innerHTML = '<p style="color:#b91c1c;">Hittade ingen elmätare. Installera först Tibber-appen i Homey.</p>';
+        return;
+      }
+      list.innerHTML = '';
+      meters.forEach(function (m) {
+        var div = document.createElement('div');
+        div.className = 'meter-card';
+        div.innerHTML = '<div><strong>' + m.name + '</strong><div style="font-size:12px;color:#64748b;">' + Number(m.currentKwh).toFixed(2) + ' kWh</div></div><span class="badge">Välj &rarr;</span>';
+        div.onclick = function () {
+          selectedMeter = m;
+          document.getElementById('selectedMeterName').textContent = m.name;
+          document.getElementById('step1').classList.add('hidden');
+          document.getElementById('step2').classList.remove('hidden');
+        };
+        list.appendChild(div);
+      });
+    });
+    document.getElementById('backBtn').onclick = function () {
+      document.getElementById('step2').classList.add('hidden');
+      document.getElementById('step1').classList.remove('hidden');
+    };
+    document.getElementById('finishBtn').onclick = function () {
+      if (!selectedMeter) return;
+      Homey.createDevice({
+        name: 'Elpris TunedByAGs',
+        data: { id: 'elkostnad_' + selectedMeter.id },
+        store: { sourceDeviceId: selectedMeter.id },
+        settings: {
+          price_area: document.getElementById('priceArea').value,
+          grid_operator: document.getElementById('gridOp').value,
+          fuse_size: document.getElementById('fuseSize').value,
+          include_retail_markup: true,
+          include_grid_fees: true
+        }
+      }).then(function () { Homey.done(); });
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 14px; background: var(--homey-background-color, #1c1c1e); color: var(--homey-text-color, #fff); }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .title { font-size: 14px; font-weight: 700; }
+    .toggle { display: flex; background: rgba(128,128,128,0.2); border-radius: 8px; padding: 2px; }
+    .toggle button { border: none; background: transparent; color: inherit; padding: 4px 10px; font-size: 11px; font-weight: 600; border-radius: 6px; cursor: pointer; }
+    .toggle button.active { background: #00b875; color: #fff; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .box { background: rgba(128,128,128,0.12); border-radius: 10px; padding: 9px; }
+    .lbl { font-size: 10px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.4px; }
+    .val { font-size: 16px; font-weight: 700; margin-top: 3px; }
+    .sub { font-size: 11px; margin-top: 2px; opacity: 0.85; }
+    .green { color: #2ed573; }
+    .red { color: #ff6b6b; }
+    .chart-title { font-size: 11px; opacity: 0.75; margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .bars { display: flex; align-items: flex-end; justify-content: space-between; height: 115px; padding-top: 10px; border-bottom: 1px solid rgba(128,128,128,0.25); }
+    .m-col { display: flex; flex-direction: column; align-items: center; width: 7.5%; height: 100%; justify-content: flex-end; }
+    .bar-pair { display: flex; align-items: flex-end; gap: 2px; width: 100%; height: 95px; justify-content: center; }
+    .bar { width: 45%; border-radius: 3px 3px 0 0; min-height: 2px; transition: height 0.3s; }
+    .bar-avg { background: rgba(160,160,160,0.45); }
+    .bar-act { background: #00b875; }
+    .m-lbl { font-size: 9px; opacity: 0.7; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">Elpris TunedByAGs <span id="areaBadge" style="font-size:11px;opacity:0.6;"></span></div>
+    <div class="toggle">
+      <button id="btnTibber" class="active" onclick="setMode('tibber')">Bara Tibber</button>
+      <button id="btnTotal" onclick="setMode('total')">Tibber + E.ON</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="box">
+      <div class="lbl">Idag</div>
+      <div class="val" id="dayCost">- kr</div>
+      <div class="sub" id="daySub">- kWh</div>
+    </div>
+    <div class="box">
+      <div class="lbl">Denna månad</div>
+      <div class="val" id="monthCost">- kr</div>
+      <div class="sub" id="monthSub">- kWh</div>
+    </div>
+    <div class="box">
+      <div class="lbl">Hela året</div>
+      <div class="val" id="yearCost">- kr</div>
+      <div class="sub" id="yearSub">- kWh</div>
+    </div>
+  </div>
+
+  <div class="chart-title">
+    <span>Månadsvis: Utan kvartspris (grå) vs. Ditt pris (grön)</span>
+    <span id="savedBadge" class="green"></span>
+  </div>
+  <div class="bars" id="bars"></div>
+
+  <script>
+    let mode = 'tibber';
+    let cachedData = null;
+
+    function setMode(m) {
+      mode = m;
+      document.getElementById('btnTibber').className = m === 'tibber' ? 'active' : '';
+      document.getElementById('btnTotal').className = m === 'total' ? 'active' : '';
+      render();
+    }
+
+    function render() {
+      if (!cachedData || !cachedData.ready) return;
+      const d = cachedData;
+      document.getElementById('areaBadge').innerText = '(' + d.area + ')';
+
+      const isTotal = mode === 'total';
+      document.getElementById('dayCost').innerText = (isTotal ? d.day.totalCost : d.day.tibberCost).toFixed(2) + ' kr';
+      document.getElementById('daySub').innerText = d.day.kwh + ' kWh · ' + d.day.myAvg + ' öre';
+
+      document.getElementById('monthCost').innerText = (isTotal ? d.month.totalCost : d.month.tibberCost).toFixed(0) + ' kr';
+      document.getElementById('monthSub').innerText = d.month.kwh + ' kWh · ' + d.month.myAvg + ' öre';
+
+      document.getElementById('yearCost').innerText = (isTotal ? d.year.totalCost : d.year.tibberCost).toFixed(0) + ' kr';
+      document.getElementById('yearSub').innerText = d.year.kwh + ' kWh · ' + d.year.myAvg + ' öre';
+
+      const savedY = d.year.saved || 0;
+      const sb = document.getElementById('savedBadge');
+      sb.innerText = (savedY >= 0 ? 'Sparat i år: +' : 'Diff i år: ') + savedY.toFixed(0) + ' kr';
+      sb.className = savedY >= 0 ? 'green' : 'red';
+
+      const maxVal = Math.max(10, ...(d.monthlyChart || []).map(m => Math.max(isTotal ? m.totalAvgCost : m.tibberAvgCost, isTotal ? m.totalActual : m.tibberActual)));
+      const barsEl = document.getElementById('bars');
+      barsEl.innerHTML = '';
+
+      (d.monthlyChart || []).forEach(m => {
+        const avgV = isTotal ? m.totalAvgCost : m.tibberAvgCost;
+        const actV = isTotal ? m.totalActual : m.tibberActual;
+        const hAvg = Math.round((avgV / maxVal) * 90);
+        const hAct = Math.round((actV / maxVal) * 90);
+
+        const col = document.createElement('div');
+        col.className = 'm-col';
+        col.title = m.label + ': Utan kvartspris ' + avgV + ' kr | Ditt pris ' + actV + ' kr (' + m.kwh + ' kWh)';
+        col.innerHTML =
+          '<div class="bar-pair">' +
+            '<div class="bar bar-avg" style="height:' + hAvg + 'px"></div>' +
+            '<div class="bar bar-act" style="height:' + hAct + 'px"></div>' +
+          '</div>' +
+          '<div class="m-lbl">' + m.label + '</div>';
+        barsEl.appendChild(col);
+      });
+    }
+
+    function onHomeyReady(Homey) {
+      Homey.ready();
+      const load = () => Homey.api('GET', '/stats').then(res => { cachedData = res; render(); });
+      load();
+      setInterval(load, 60000);
+    }
+  </script>
+</body>
+</html>

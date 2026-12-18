@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elpris TunedByAGs – Anslut Tibber Token &amp; Guide</title>
+  <script type="text/javascript" src="/homey.js" data-origin="settings"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 14px; color: #1c1c1e; background: #f2f2f7; margin: 0; }
+    .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    h2 { margin: 0 0 8px 0; font-size: 18px; color: #0f172a; }
+    h3 { margin: 12px 0 4px 0; font-size: 15px; color: #0284c7; }
+    p, li { font-size: 13.5px; color: #334155; line-height: 1.45; }
+    ol, ul { margin: 6px 0 10px 18px; padding: 0; }
+    li { margin-bottom: 5px; }
+    .token-box { background: #f0f9ff; border: 1.5px solid #bae6fd; padding: 14px; border-radius: 10px; margin: 10px 0; }
+    .link-btn { display: block; text-align: center; background: #0f172a; color: #fff; text-decoration: none; padding: 11px; border-radius: 8px; font-weight: 600; font-size: 14px; margin: 10px 0; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-top: 10px; margin-bottom: 4px; color: #1e293b; }
+    input[type="text"], input[type="number"], input[type="file"], select { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
+    button { width: 100%; margin-top: 12px; padding: 13px; border: none; border-radius: 10px; background: #0284c7; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+    button:disabled { background: #93c5fd; }
+    .status { margin-top: 10px; font-size: 13.5px; font-weight: 600; white-space: pre-line; }
+    .ok { color: #15803d; }
+    .err { color: #b91c1c; }
+    code { background: #e2e8f0; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>1. Anslut din Tibber API-token (Rekommenderas)</h2>
+    <p>Med din personliga Tibber-nyckel hämtar appen automatiskt <strong>ditt exakta aktuella påslag</strong>, synkar historiken och läker eventuella luckor om din Pulse tappar Wi-Fi.</p>
+
+    <div class="token-box">
+      <ol>
+        <li>Klicka på knappen nedan för att öppna Tibbers utvecklarsida:</li>
+      </ol>
+      <button type="button" id="openTibberBtn" style="background:#0f172a;margin:8px 0;">Öppna Tibber &amp; hämta API-token &rarr;</button><div style="font-size:11.5px;color:#475569;text-align:center;margin-bottom:8px;">Adress: <code>tibber.com</code></div>
+      <ol start="2">
+        <li>Logga in med ditt Tibber-konto, klicka på <strong>Create Token</strong> (eller <em>Load Personal Token</em>) och kopiera nyckeln.</li>
+        <li>Klistra in din token nedan och tryck <strong>Spara &amp; Synka nu</strong>:</li>
+      </ol>
+
+      <label for="tokenInput">Din Tibber API-token</label>
+      <div style="display:flex;gap:8px;">
+  <input type="text" id="tokenInput" placeholder="Klistra in din Tibber token här..." style="flex:1;" />
+  <button type="button" id="pasteTokenBtn" style="width:auto;margin-top:0;padding:10px 12px;background:#334155;">Klistra in</button>
+  <button type="button" id="clearTokenBtn" style="width:auto;margin-top:0;padding:10px 12px;background:#64748b;">Rensa</button>
+</div>
+<div style="font-size:11.5px;color:#475569;margin-top:6px;">Tips: Byter du mellan flera Tibber-konton på samma mobil, öppna länken i <strong>privat fönster</strong>.</div>
+
+      <label for="daysSelect">Antal dagar historik att hämta</label>
+      <select id="daysSelect">
+        <option value="365" selected>365 dagar (Hela det senaste året – rekommenderas)</option>
+        <option value="30">30 dagar (Senaste månaden)</option>
+        <option value="14">14 dagar</option>
+      </select>
+
+      <button id="saveTokenBtn">Spara token &amp; Synka nu</button>
+      <div id="tokenStatus" class="status"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Kom igång &amp; Välj påslag på enheten</h2>
+    <p><strong>Viktigt:</strong> Glöm inte att lägga till själva elmätaren under <em>Enheter &rarr; + &rarr; Ny enhet &rarr; Elpris TunedByAGs</em>.</p>
+    <p>Under enhetens <em>Avancerade inställningar</em> väljer du sedan enkelt <strong>Ja eller Nej</strong> för om appen automatiskt ska räkna med elhandelspåslag samt elnätsavgifter för ditt elnätsbolag (E.ON, Vattenfall, Ellevio, Tekniska verken m.fl.).</p>
+  </div>
+
+  <div class="card">
+    <h2>3. Alternativ: Manuell E.ON CSV-import</h2>
+    <p>Vill du istället läsa in en kvarts-CSV från Mitt E.ON? Välj filen nedan:</p>
+    <input type="file" id="csvFile" accept=".csv,text/csv" />
+    <button id="importCsvBtn" style="background:#334155;">Läs in CSV-fil</button>
+    <div id="csvStatus" class="status"></div>
+  </div>
+
+  <script>
+    function onHomeyReady(Homey) {
+      Homey.ready();
+      var openBtn = document.getElementById('openTibberBtn');
+      if (openBtn) {
+        openBtn.addEventListener('click', function () {
+          var targetUrl = ['https://developer', 'tibber', 'com'].join('.') + '/settings/accesstoken';
+          if (Homey && typeof Homey.openURL === 'function') {
+            Homey.openURL(targetUrl);
+          } else {
+            window.open(targetUrl, '_blank');
+          }
+        });
+      }
+
+      Homey.get('tibber_token', function (err, val) {
+        if (!err && val) document.getElementById('tokenInput').value = val;
+      });
+      Homey.get('tibber_sync_days', function (err, val) {
+        if (!err && val) document.getElementById('daysSelect').value = String(val);
+      });
+
+      var clearBtn = document.getElementById('clearTokenBtn');
+      if (clearBtn) clearBtn.addEventListener('click', function () { document.getElementById('tokenInput').value = ''; document.getElementById('tokenInput').focus(); });
+      var pasteBtn = document.getElementById('pasteTokenBtn');
+      if (pasteBtn) pasteBtn.addEventListener('click', async function () {
+        try { var t = await navigator.clipboard.readText(); if (t) document.getElementById('tokenInput').value = t.trim(); }
+        catch (e) { document.getElementById('tokenInput').focus(); }
+      });
+      var saveBtn = document.getElementById('saveTokenBtn');
+      var tokenStatus = document.getElementById('tokenStatus');
+
+      saveBtn.addEventListener('click', async function () {
+        var token = document.getElementById('tokenInput').value.trim();
+        var days = Number(document.getElementById('daysSelect').value) || 365;
+        saveBtn.disabled = true;
+        tokenStatus.className = 'status';
+        tokenStatus.textContent = 'Sparar och synkar mot Tibber...';
+
+        try {
+          var res = await Homey.api('POST', '/saveTibberToken', { token: token, days: days });
+          if (res && res.startedBackground) {
+            tokenStatus.className = 'status ok';
+            tokenStatus.textContent = 'Token sparad! Helårssynk (365 dagar) körs nu i bakgrunden (tar ca 20 sek — vänta en stund innan du öppnar enheten).';
+          } else if (res && res.savedOnly) {
+            tokenStatus.className = 'status ok';
+            tokenStatus.textContent = res.message;
+          } else {
+            var markupMsg = (res && typeof res.detectedMarkup === 'number')
+              ? ' (Auto-kalibrerat påslag: ' + res.detectedMarkup + ' öre/kWh exkl. moms)'
+              : '';
+            tokenStatus.className = 'status ok';
+            var homeMsg = (res && res.syncInfo && res.syncInfo.homeTag) ? (' | Hem: ' + res.syncInfo.homeTag) : '';
+            var rangeMsg = (res && res.syncInfo && res.syncInfo.oldestDate) ? (' | Från: ' + res.syncInfo.oldestDate + ' | År: ' + res.syncInfo.syncedYearKwh + ' kWh' + homeMsg) : homeMsg;
+            tokenStatus.textContent = 'KLART! Synkat mot Tibber' + markupMsg + rangeMsg;
+          }
+        } catch (e) {
+          tokenStatus.className = 'status err';
+          tokenStatus.textContent = 'Fel: ' + (e && e.message ? e.message : String(e));
+        } finally {
+          saveBtn.disabled = false;
+        }
+      });
+
+      var csvBtn = document.getElementById('importCsvBtn');
+      var csvStatus = document.getElementById('csvStatus');
+
+      csvBtn.addEventListener('click', async function () {
+        var fileInput = document.getElementById('csvFile');
+        if (!fileInput.files || !fileInput.files[0]) {
+          csvStatus.className = 'status err';
+          csvStatus.textContent = 'Välj en CSV-fil först!';
+          return;
+        }
+        csvBtn.disabled = true;
+        try {
+          csvStatus.className = 'status';
+          csvStatus.textContent = 'Läser CSV-fil...';
+          var text = await fileInput.files[0].text();
+          var lines = text.split(/\r?\n/);
+          var quarters = [];
+          for (var i = 0; i < lines.length; i++) {
+            var parts = lines[i].split(';');
+            if (parts.length >= 5 && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(parts[0])) {
+              if (parts[2].trim() !== 'Förbrukning') continue;
+              var s = parts[0].trim();
+              var k = parseFloat(parts[4].trim().replace(',', '.'));
+              if (!isNaN(k)) quarters.push({ q: s.slice(0, 10) + 'T' + s.slice(11, 16), d: s.slice(0, 10), k: k });
+            }
+          }
+          if (quarters.length === 0) throw new Error('Inga giltiga förbrukningsrader hittades.');
+          var CHUNK = 2500;
+          var totalChunks = Math.ceil(quarters.length / CHUNK);
+          for (var c = 0; c < totalChunks; c++) {
+            csvStatus.textContent = 'Skickar del ' + (c + 1) + ' av ' + totalChunks + '...';
+            await Homey.api('POST', '/importCsvHistory', {
+              reset: (c === 0),
+              finalize: (c === totalChunks - 1),
+              quarters: quarters.slice(c * CHUNK, (c + 1) * CHUNK)
+            });
+          }
+          csvStatus.className = 'status ok';
+          csvStatus.textContent = 'KLART! Importerade ' + quarters.length + ' kvartar.';
+        } catch (e) {
+          csvStatus.className = 'status err';
+          csvStatus.textContent = 'Fel: ' + (e && e.message ? e.message : String(e));
+        } finally {
+          csvBtn.disabled = false;
+        }
+      });
+    }
+  </script>
+</body>
+</html>
