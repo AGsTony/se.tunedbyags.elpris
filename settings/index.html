@@ -16,8 +16,10 @@
     .token-box { background: #f0f9ff; border: 1.5px solid #bae6fd; padding: 14px; border-radius: 10px; margin: 10px 0; }
     .link-btn { display: block; text-align: center; background: #0f172a; color: #fff; text-decoration: none; padding: 11px; border-radius: 8px; font-weight: 600; font-size: 14px; margin: 10px 0; }
     label { display: block; font-size: 13px; font-weight: 600; margin-top: 10px; margin-bottom: 4px; color: #1e293b; }
-    input[type="text"], input[type="number"], input[type="file"], select { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
-    button { width: 100%; margin-top: 12px; padding: 13px; border: none; border-radius: 10px; background: #0284c7; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+    :root { color-scheme: light; }
+    input[type="text"], input[type="number"], input[type="file"], select { width: 100%; box-sizing: border-box; padding: 10px; border: 1.5px solid #64748b; border-radius: 8px; font-size: 14px; background: #ffffff !important; color: #0f172a !important; }
+    input::placeholder { color: #64748b !important; opacity: 1; }
+    button { width: 100%; margin-top: 12px; padding: 13px; border: none; border-radius: 10px; background: #0284c7; color: #ffffff !important; font-size: 15px; font-weight: 600; cursor: pointer; }
     button:disabled { background: #93c5fd; }
     .status { margin-top: 10px; font-size: 13.5px; font-weight: 600; white-space: pre-line; }
     .ok { color: #15803d; }
@@ -37,7 +39,7 @@
       <button type="button" id="openTibberBtn" style="background:#0f172a;margin:8px 0;">Öppna Tibber &amp; hämta API-token &rarr;</button><div style="font-size:11.5px;color:#475569;text-align:center;margin-bottom:8px;">Adress: <code>tibber.com</code></div>
       <ol start="2">
         <li>Logga in med ditt Tibber-konto, klicka på <strong>Create Token</strong> (eller <em>Load Personal Token</em>) och kopiera nyckeln.</li>
-        <li>Klistra in din token nedan och tryck <strong>Spara &amp; Synka nu</strong>:</li>
+        <li>Klistra in din token nedan och tryck <strong>Spara token &amp; Synka nu</strong>:</li>
       </ol>
 
       <label for="tokenInput">Din Tibber API-token</label>
@@ -98,10 +100,38 @@
 
       var clearBtn = document.getElementById('clearTokenBtn');
       if (clearBtn) clearBtn.addEventListener('click', function () { document.getElementById('tokenInput').value = ''; document.getElementById('tokenInput').focus(); });
+      var tokenInputEl = document.getElementById('tokenInput');
+      if (tokenInputEl) {
+        tokenInputEl.addEventListener('paste', function () {
+          setTimeout(function () {
+            tokenInputEl.value = tokenInputEl.value.replace(/^Bearer\s+/i, '').replace(/\s+/g, '').trim();
+          }, 10);
+        });
+      }
       var pasteBtn = document.getElementById('pasteTokenBtn');
-      if (pasteBtn) pasteBtn.addEventListener('click', async function () {
-        try { var t = await navigator.clipboard.readText(); if (t) document.getElementById('tokenInput').value = t.trim(); }
-        catch (e) { document.getElementById('tokenInput').focus(); }
+      if (pasteBtn && tokenInputEl) pasteBtn.addEventListener('click', async function () {
+        var pasted = false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            var t = await navigator.clipboard.readText();
+            if (t) { tokenInputEl.value = t.replace(/^Bearer\s+/i, '').replace(/\s+/g, '').trim(); pasted = true; }
+          }
+        } catch (e) {}
+        if (!pasted) {
+          tokenInputEl.focus();
+          tokenInputEl.select();
+          try { pasted = document.execCommand('paste'); } catch (e2) {}
+        }
+        tokenStatus.style.color = '';
+        if (pasted && tokenInputEl.value) {
+          tokenInputEl.value = tokenInputEl.value.replace(/^Bearer\s+/i, '').replace(/\s+/g, '').trim();
+          tokenStatus.className = 'status ok';
+          tokenStatus.textContent = 'Token inklistrad! Tryck nu "Spara token & Synka nu".';
+        } else {
+          tokenStatus.className = 'status'; tokenStatus.style.color = '';
+          tokenStatus.style.color = '#0369a1';
+          tokenStatus.textContent = 'Markören står nu i rutan ovan — tryck Ctrl+V (på dator) eller tryck i rutan och välj "Klistra in" (Homeys säkerhetsspärr blockerar automatisk läsning).';
+        }
       });
       var saveBtn = document.getElementById('saveTokenBtn');
       var tokenStatus = document.getElementById('tokenStatus');
