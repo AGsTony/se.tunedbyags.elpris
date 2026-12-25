@@ -88,14 +88,15 @@
 
       const savedY = d.year.saved || 0;
       const sb = document.getElementById('savedBadge');
-      sb.innerText = (savedY >= 0 ? 'Sparat i år: +' : 'Diff i år: ') + savedY.toFixed(0) + ' kr';
-      sb.className = savedY >= 0 ? 'green' : 'red';
+      sb.innerText = (savedY <= 0 ? 'Billigare i år: ' : 'Dyrare i år: +') + savedY.toFixed(0) + ' kr';
+      sb.className = savedY <= 0 ? 'green' : 'red';
 
-      const maxVal = Math.max(10, ...(d.monthlyChart || []).map(m => Math.max(isTotal ? m.totalAvgCost : m.tibberAvgCost, isTotal ? m.totalActual : m.tibberActual)));
+      const chartList = d.monthlyChart || new Array();
+      const maxVal = Math.max(10, ...chartList.map(m => Math.max(isTotal ? m.totalAvgCost : m.tibberAvgCost, isTotal ? m.totalActual : m.tibberActual)));
       const barsEl = document.getElementById('bars');
       barsEl.innerHTML = '';
 
-      (d.monthlyChart || []).forEach(m => {
+      chartList.forEach(m => {
         const avgV = isTotal ? m.totalAvgCost : m.tibberAvgCost;
         const actV = isTotal ? m.totalActual : m.tibberActual;
         const hAvg = Math.round((avgV / maxVal) * 90);
