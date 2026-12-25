@@ -1,0 +1,219 @@
+{
+  "1.0.0": {
+    "en": "First version"
+  },
+  "1.0.1": {
+    "en": "second"
+  },
+  "1.0.3": {
+    "en": "Fixade parning av elmatare"
+  },
+  "1.0.4": {
+    "en": "Snabb parning utan beroenden"
+  },
+  "1.0.5": {
+    "en": "v1.0.5"
+  },
+  "1.0.6": {
+    "en": "Fixade widget api.js"
+  },
+  "1.0.7": {
+    "en": "Kraschsaker v1.0.7"
+  },
+  "1.0.8": {
+    "en": "Skyddade tomma listor i v1.0.8"
+  },
+  "1.0.9": {
+    "en": "Direktkoppling till Tibber Pulse"
+  },
+  "1.1.0": {
+    "en": "Live-effekt 5 sek och nya ikoner"
+  },
+  "1.1.1": {
+    "en": "Importerade E.ON 2026-historik"
+  },
+  "1.1.2": {
+    "en": "seed_2026.json"
+  },
+  "1.1.3": {
+    "en": "Fixade redirect för elprisetjustnu.se och uppdaterade 2026-historik"
+  },
+  "1.1.4": {
+    "en": "node import_eon.js"
+  },
+  "1.1.5": {
+    "en": "Komplett och verifierad E.ON 2026-historik med verkliga SE3-spotprise"
+  },
+  "1.1.6": {
+    "en": "Tvingad inläsning av verifierad 2026-historik"
+  },
+  "1.1.8": {
+    "en": "Inbäddad E.ON 2026-historik direkt i drivrutinen"
+  },
+  "1.2.0": {
+    "en": "Mobil CSV-import i appinställningarna och fullt Insights-stöd på alla mätvärden"
+  },
+  "1.2.1": {
+    "en": "Registrerade API-endpoint för mobil CSV-import"
+  },
+  "1.2.2": {
+    "en": "Fixade API-sökväg för historiska spotpriser i mobil CSV-import"
+  },
+  "1.2.3": {
+    "en": "Serverbaserad hämtning av historiska spotpriser vid mobil CSV-import"
+  },
+  "1.2.4": {
+    "en": "Fixade JavaScript-syntax på mobil inställningssida"
+  },
+  "1.2.5": {
+    "en": "Paketindelad mobil CSV-import för stora helårsfiler"
+  },
+  "1.2.6": {
+    "en": "Lade till getLocalQuarterKey-metod för mobil CSV-import"
+  },
+  "1.2.7": {
+    "en": "Snabbare parallell hämtning av historiska spotpriser (60 dagar/batch)"
+  },
+  "1.2.8": {
+    "en": "Låste live-mätaren under CSV-import så historiken inte skrivs över"
+  },
+  "1.2.9": {
+    "en": "Fixade syntax i device.js för CSV-importlåset"
+  },
+  "1.3.0": {
+    "en": "KLART! Paket-buffringen i device.js verifierad för v1.3.0."
+  },
+  "1.3.1": {
+    "en": "Inkluderade elhandelspåslag i Spotpris nu och Marknadens snitt idag för konsekvent jämförelse"
+  },
+  "1.4.0": {
+    "en": "Självläkande Tibber API-synk mot E.ONs officiella mätvärden vid Wi-Fi-bortfall"
+  },
+  "1.4.1": {
+    "en": "Rättade API-värdnamn till tibber.com och lade till QUARTERLY-synk"
+  },
+  "1.4.2": {
+    "en": "Aktiverade Tibber API-synk via tibber.com för automatisk efterläkning"
+  },
+  "1.4.3": {
+    "en": "Vände tecken på besparing mot snitt (- kr = billigare än snitt)"
+  },
+  "1.4.4": {
+    "en": "Realtidsuppdatering av kWh och kostnad var 5:e sekund från Pulse-effekt"
+  },
+  "1.4.5": {
+    "en": "Återställde klammerbalans i realtidsmätaren"
+  },
+  "1.4.6": {
+    "en": "Återställde Tibber API-synk och 5-sekunders realtidsintegrering"
+  },
+  "1.4.7": {
+    "en": "Rättade metodanrop i onInit till readSourceMeterKwh"
+  },
+  "1.4.8": {
+    "en": "Återställde alla hjälpmetoder för elpris, kvartschemaläggning och CSV-import"
+  },
+  "1.4.9": {
+    "en": "Tydligare benämning: Diff mot snitt idag/månad/år"
+  },
+  "1.5.0": {
+    "en": "Nya logiska vektorikoner för alla sensorer (mobil + webb) och tydligare namn: Diff mot snitt"
+  },
+  "1.5.1": {
+    "en": "Skarpa silhuettikoner med urklippta detaljer för förbrukning, priser och kostnader"
+  },
+  "1.5.2": {
+    "en": "Rättade SVG xmlns för Homey Web App (dator) samt dubbelriktad kWh-kalibrering mot Pulse"
+  },
+  "1.5.3": {
+    "en": "Korrekt W3C SVG-namespace för Homey Web App på dator"
+  },
+  "1.5.4": {
+    "en": "Fixade bugg där marknadssnittet räknades upp var 5:e sekund istället för 1 gång per kvart"
+  },
+  "1.6.0": {
+    "en": "Komplett release-paket med integritetspolicy, snabbguide och App Store-metadata"
+  },
+  "1.7.0": {
+    "en": "Lade till valbart stöd för effekttariff (kr/kW-toppar) samt uppdaterad dokumentation"
+  },
+  "1.7.1": {
+    "en": "Ny stilren app-ikon och App Store-grafik med kvartsprisdiagram och statistikkort"
+  },
+  "1.7.2": {
+    "en": "Skarp fristående app-ikon med blixt och statistikstaplar"
+  },
+  "1.7.3": {
+    "en": "Lade till GitHub-länkar för källkod och support i app.json"
+  },
+  "1.8.0": {
+    "en": "Guidad 2-stegs parning med Tibber-token-rekommendation, tydliga hjälptexter och komplett sensorförklaring"
+  },
+  "1.8.1": {
+    "en": "Lade till klickbar direktlänk för att skapa Tibber API-token i parningsguiden och inställningarna"
+  },
+  "1.9.0": {
+    "en": "Lade till Marknadens snitt månad, Prognos månad totalt, Prisnivå, Lägsta pris kvar idag samt förbättrad Wi-Fi-läkning"
+  },
+  "1.9.1": {
+    "en": "Automatisk kalibrering av Tibber-påslag, samtliga 22 sensorer aktiverade och utförlig beskrivning med direktlänk till Tibber-token"
+  },
+  "2.0.0": {
+    "en": "Tydlig App Store-guide med sensorförklaring, Tibber-token med direktlänk under Konfigurera app samt automatiska Ja/Nej-val för påslag och elnätsbolag"
+  },
+  "2.0.1": {
+    "en": "Fullständig App Store-beskrivning (README.txt/sv), fungerande direktknapp till Tibber-token i mobilen, neutrala bolagstitlar och stabil årsdiff"
+  },
+  "2.0.2": {
+    "en": "Fast enhetsnamn Elpris TunedByAGs och aktivering av alla nya sensorer på befintliga enheter"
+  },
+  "2.0.3": {
+    "en": "Uppdaterad sensorlista i exakt appordning"
+  },
+  "2.0.4": {
+    "en": "Svensk och engelsk sensorlista 1-23 med tydliga styckebrytningar"
+  },
+  "2.0.5": {
+    "en": "Ny sensor Marknadens snitt år och alla 24 sensorer i A-Ö-ordning"
+  },
+  "2.0.6": {
+    "en": "Rättad direktlänk till Tibber API-token och uppdaterad 1-24-sensorlista"
+  },
+  "2.0.7": {
+    "en": "Rättad URL för fjärrtariffer och tariffvärden vid CSV-import"
+  },
+  "2.0.8": {
+    "en": "HOURLY när fler än 100 dagar hämtas"
+  },
+  "2.0.9": {
+    "en": "new token"
+  },
+  "2.0.10": {
+    "en": "Full bakåtpaginering minst 1 år och inget dubbelpåslag vid Tibber-synk"
+  },
+  "2.0.11": {
+    "en": "Skriv över års- och månadssiffror vid manuell helårssynk och visa startdatum"
+  },
+  "2.0.12": {
+    "en": "Välj hem med högst förbrukning vid flera Tibber-hem och rätta årsmedelspotpris"
+  },
+  "2.1.0": {
+    "en": "Enhetligt påslag, dubbelriktad dagkorrigering mot Tibber, timbaserad månadsprognos och avslutade timmar för effekttopp"
+  },
+  "2.1.1": {
+    "en": "Rensa gammal historik vid byte av Tibber-token och lås hem-ID vid helårssynk"
+  },
+  "2.1.2": {
+    "en": "Rensa gammal historik vid manuell helårssynk och visa hem-ID i statusraden"
+  },
+  "2.1.3": {
+    "en": "Streaming 365+ day Tibber API sync with low memory footprint, smooth live-to-hourly consumption seam, rolling 48h markup calibration, and updated App Store assets, descriptions, Flow titles, and widget previews."
+  },
+  "2.1.4": {
+    "en": "Streaming 365+ day Tibber API sync with low memory footprint, smooth live-to-hourly consumption seam, rolling 48h markup calibration, improved high-contrast settings page with paste helper, and updated App Store assets, descriptions, Flow titles, and widget previews."
+  },
+  "2.1.5": {
+    "en": "Smooth real-time Pulse integration without step artifacts, 100% self-healing Tibber API sync with monthly accuracy, full-year peak tariff calculation, and negative cost-diff display.",
+    "sv": "Mjuk realtidsintegrering från Pulse utan trappsteg, 100 % självläkande Tibber API-synk med exakt månadssumma, helårsberäkning av effekttariff och tydlig minus-diff mot snittpris."
+  }
+}
