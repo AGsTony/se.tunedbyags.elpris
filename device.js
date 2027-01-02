@@ -196,7 +196,7 @@ const tokenChanged = this.history.lastTokenHash !== tokenHash;
 const explicitFullSync = Number(daysBackOverride || 0) >= 100;
 const cfg = this.getActiveTariffConfig();
 const todayKey = this.getLocalDateStr(new Date());
-const needFull=(this.history.months[todayKey.slice(0,7)]?.closedKwh||0)<650;const daysToFetch=(tokenChanged||needFull)?366:Number(daysBackOverride||14);
+const needFull=Object.keys(this.history.months||{}).length<2;const daysToFetch=(tokenChanged||needFull)?366:Number(daysBackOverride||7);
 const effectiveDays = daysToFetch >= 365 ? Math.max(daysToFetch, 370) : daysToFetch;
 const jan1CutoffStr = todayKey.slice(0, 4) + '-01-01';
 const rollingCutoffStr = this.getLocalDateStr(new Date(Date.now() - (effectiveDays * 24 * 3600 * 1000)));
@@ -332,7 +332,7 @@ cursor = pi.startCursor;
 }
 } else {
 const qCount = Math.min(daysToFetch * 24, 9600);
-const resp = await postGql('{ viewer { homes { id currentSubscription { priceInfo { current { total energy tax } } } monthlyCons: consumption(resolution: MONTHLY, last: 14) { nodes { from cost consumption } } consumption(resolution: HOURLY, last: ' + qCount + ') { nodes { from to cost unitPrice consumption } } } } }');
+const resp = await postGql('{ viewer { homes { id currentSubscription { priceInfo { current { total energy tax } } } monthlyCons: consumption(resolution: MONTHLY, last: 36) { nodes { from cost consumption } } dailyCons: consumption(resolution: DAILY, last: 35) { nodes { from cost consumption } } consumption(resolution: HOURLY, last: ' + qCount + ') { nodes { from to cost unitPrice consumption } } } } }');
 if (resp && resp.errors && resp.errors.length) {
 return { ok: false, error: 'Tibber nekade token: ' + resp.errors.at(0).message };
 }
@@ -343,9 +343,9 @@ await applyMeta(currPrice);
 const hData = homes.find(h => h.consumption && Array.isArray(h.consumption.nodes) && h.consumption.nodes.length > 0);
 if (hData && hData.id) {
 selectedHomeTag = String(hData.id).slice(-6);
-if (hData.monthlyCons && Array.isArray(hData.monthlyCons.nodes)) { monthlyNodes = hData.monthlyCons.nodes; } if (hData.dailyCons && Array.isArray(hData.dailyCons.nodes)) { for (const dn of hData.dailyCons.nodes) { const dk = this.getLocalDateStr(new Date(Date.parse(dn.from))); if (dk < todayKey && typeof dn.consumption === "number") { syncedDays[dk] = { kwh: dn.consumption, tibberKr: (typeof dn.cost === "number" && dn.cost > 0.01) ? dn.cost : (syncedDays[dk]?.tibberKr || 0), gridVarKr: (dn.consumption * (cfg.gridTransferExVatOre + cfg.energyTaxExVatOre) * cfg.vatMult) / 100 }; } } const remM = {}; for (const [dk, dv] of Object.entries(syncedDays)) { if (dk < todayKey) { const mk = dk.slice(0,7); if (!remM[mk]) remM[mk] = { kwh:0, tibberKr:0, gridVarKr:0 }; remM[mk].kwh += dv.kwh; remM[mk].tibberKr += dv.tibberKr; remM[mk].gridVarKr += dv.gridVarKr; } } if (remM[todayKey.slice(0,7)]) syncedMonths[todayKey.slice(0,7)] = { ...remM[todayKey.slice(0,7)], spotSumOre:0, spotCount:0 }; }
+if (hData.monthlyCons && Array.isArray(hData.monthlyCons.nodes)) { monthlyNodes = hData.monthlyCons.nodes; } if (hData.dailyCons && Array.isArray(hData.dailyCons.nodes)) { dailyNodes = hData.dailyCons.nodes; }
 }
-if (hData && Array.isArray(hData.consumption.nodes)) { processBatch(hData.consumption.nodes, this.getActiveTariffConfig()); } if (hData && hData.todayQ && Array.isArray(hData.todayQ.nodes)) { processBatch(hData.todayQ.nodes, this.getActiveTariffConfig()); }
+if (hData && Array.isArray(hData.consumption.nodes)) { processBatch(hData.consumption.nodes, this.getActiveTariffConfig()); } 
 }
 seenFrom.clear();
 if (totalValidCount === 0) {
@@ -400,7 +400,7 @@ if (!this.history.months[pmKey]) {
 this.history.months[pmKey] = { kwh: 0, tibberKr: 0, gridVarKr: 0, closedKwh: 0, closedTibberKr: 0, closedGridVarKr: 0, spotSumOre: 0, spotCount: 0 };
 }
 const mObj = this.history.months[pmKey];
-mObj.closedKwh = Math.max(0, (mObj.closedKwh ?? mObj.kwh ?? 0) + diffPastKwh);
+if (pmKey !== todayKey.slice(0, 7)) mObj.closedKwh = Math.max(0, (mObj.closedKwh ?? mObj.kwh ?? 0) + diffPastKwh);
 mObj.closedTibberKr = Math.max(0, (mObj.closedTibberKr ?? mObj.tibberKr ?? 0) + diffPastTib);
 mObj.closedGridVarKr = Math.max(0, (mObj.closedGridVarKr ?? mObj.gridVarKr ?? 0) + diffPastGrid);
 mObj.kwh = mObj.closedKwh;
@@ -431,7 +431,7 @@ gridVarKr: baseToday.gridVarKr + openList.reduce((s, x) => s + x.gridVarKr, 0)
 };
 if (!this.history.dailyAvgSpot) this.history.dailyAvgSpot = {};
 for (const [dKey, sp] of Object.entries(syncedDaySpots)) {
-if (sp.count >= 20 && dKey < todayKey && (forceOverwrite || !this.history.dailyAvgSpot[dKey])) {
+if (sp.count >= 20 && dKey < todayKey && (!this.history.dailyAvgSpot[dKey] || !this.priceCache[dKey])) {
 this.history.dailyAvgSpot[dKey] = sp.sum / sp.count;
 }
 }
@@ -442,7 +442,7 @@ for (const dn of dailyNodes) { if (!dn || !dn.from || typeof dn.consumption !== 
 const remM = {}; for (const [dk, dv] of Object.entries(syncedDays)) { if (dk < todayKey) { const mk = dk.slice(0, 7); if (!remM[mk]) remM[mk] = { kwh: 0, tibberKr: 0, gridVarKr: 0 }; remM[mk].kwh += dv.kwh; remM[mk].tibberKr += dv.tibberKr; remM[mk].gridVarKr += dv.gridVarKr; } } if (remM[currMKey]) syncedMonths[currMKey] = { ...remM[currMKey], spotSumOre: 0, spotCount: 0 };
 for (const [mKey, sMonth] of Object.entries(syncedMonths)) {
 const localMonth = this.history.months[mKey];
-if ((forceOverwrite && daysToFetch >= 365) || !localMonth) {
+if ((forceOverwrite && daysToFetch >= 365) || !localMonth || (mKey === currMKey && remM[currMKey] && dailyNodes.length >= 25)) {
 this.history.months[mKey] = {
 kwh: sMonth.kwh,
 tibberKr: sMonth.tibberKr,
@@ -514,7 +514,7 @@ if (rollingAddExVat >= 0 && rollingAddExVat <= 25) {
 this.history.detectedTibberAddExVatOre = rollingAddExVat;
 }
 }
-await this.setStoreValue('history', this.history);
+const liveAfter = await this.homey.app.getPulseLiveValues().catch(() => null); if (liveAfter && typeof liveAfter.kwh === 'number' && liveAfter.kwh > 0) this.history.lastMeterKwh = liveAfter.kwh; this._liveIntegratedSinceMeter = 0; this._lastWattTimestamp = Date.now(); await this.setStoreValue('history', this.history);
 await this.recalculateCapabilities();
 if (healedDays > 0) this.log('Tibber API-synk läkte ' + healedDays + ' dagar!');
 const curYearKey = todayKey.slice(0, 4);
@@ -580,9 +580,10 @@ const tibberQuarterKr = (deltaKwh * tibberRateOreIncVat) / 100;
 const gridRateOreIncVat = (cfg.gridTransferExVatOre + cfg.energyTaxExVatOre) * vatMult;
 const gridQuarterKr = (deltaKwh * gridRateOreIncVat) / 100;
 const todayKey = this.getLocalDateStr(now);
-const qEndMs = (Math.floor(nowMs / 900000) + 1) * 900000;
+const qStartMs = (prevQKey === currentQKey) ? (Math.floor(nowMs / 900000) * 900000) : ((Math.floor(nowMs / 900000) - 1) * 900000);
+const qEndMs = qStartMs + 900000;
 const closedUntil = this.history.todayClosedUntilMs || 0;
-if (dayKey === todayKey && qEndMs > closedUntil) {
+if (dayKey === todayKey && qStartMs >= closedUntil) {
 if (!this.history.openQuartersToday || this.history.openQuartersTodayDate !== todayKey) {
 this.history.openQuartersToday = {};
 this.history.openQuartersTodayDate = todayKey;
@@ -989,15 +990,11 @@ const mTibberVarKr = mBaseTibberKr + dData.tibberKr + Number(settings.offset_mon
 const mGridVarSumKr = mBaseGridVarKr + dData.gridVarKr;
 if (!this.history.dailyAvgSpot) this.history.dailyAvgSpot = {};
 if (dayPrices.length > 0) this.history.dailyAvgSpot[dayKey] = dayAvgSpotOre;
-const mDayVals = Object.entries(this.history.dailyAvgSpot).filter(([k]) => k.startsWith(monthKey)).map(([, v]) => v);
-const mAvgSpotOre = mDayVals.length > 0
-? (mDayVals.reduce((a, b) => a + b, 0) / mDayVals.length)
-: (mData.spotCount > 0 ? mData.spotSumOre / mData.spotCount : dayAvgSpotOre);
+const elapsedQ = dayPrices.filter(p => p.key <= qKey); const elapsedHrsToday = elapsedQ.length * 0.25; const elapsedSpotToday = elapsedQ.length > 0 ? (elapsedQ.reduce((a, b) => a + b.ore, 0) / elapsedQ.length) * vatMult : spotNowOre; const mClosedVals = Object.entries(this.history.dailyAvgSpot).filter(([k]) => k.startsWith(monthKey) && k < dayKey).map(([, v]) => v); const mTotalHrs = (mClosedVals.length * 24) + elapsedHrsToday; const mAvgSpotOre = mTotalHrs > 0 ? ((mClosedVals.reduce((a, b) => a + b, 0) * 24) + (elapsedSpotToday * elapsedHrsToday)) / mTotalHrs : (mData.spotCount > 0 ? mData.spotSumOre / mData.spotCount : elapsedSpotToday);
 const myMonthOre = mKwh > 0 ? (mTibberVarKr * 100) / mKwh : myDayOre;
 const monthWithoutQuarterKr = (mKwh * (mAvgSpotOre + fixedMarkupIncVat)) / 100;
 const monthSavedKr = mTibberVarKr - monthWithoutQuarterKr;
-const monthGridTotalKr = mGridVarSumKr + ((Number(settings.offset_month_kwh || 0) * gridVarRateIncVat) / 100) + gridFixedMonthKr + monthPowerFeeKr;
-const monthTotalKr = mTibberVarKr + tibberFixedMonthKr + monthGridTotalKr;
+const dayOfMonthNow = Math.max(1, Number(dayKey.slice(8, 10))); const hourOfDayNow = Number(qKey.slice(11, 13)) + (Number(qKey.slice(14, 16)) / 60); const monthProgress = Math.min(1, Math.max(0, (((dayOfMonthNow - 1) * 24) + hourOfDayNow) / (daysInCurrMonth * 24))); const monthGridTotalKr = mGridVarSumKr + ((Number(settings.offset_month_kwh || 0) * gridVarRateIncVat) / 100) + ((gridFixedMonthKr + monthPowerFeeKr) * monthProgress); const monthTotalKr = mTibberVarKr + (tibberFixedMonthKr * monthProgress) + monthGridTotalKr;
 const yData = this.history.years[yearKey] || { kwh: 0, tibberKr: 0, gridVarKr: 0, spotSumOre: 0, spotCount: 0 };
 const yBaseKwh = yData.closedKwh !== undefined ? yData.closedKwh : yData.kwh;
 const yBaseTibberKr = yData.closedTibberKr !== undefined ? yData.closedTibberKr : yData.tibberKr;
@@ -1005,10 +1002,7 @@ const yBaseGridVarKr = yData.closedGridVarKr !== undefined ? yData.closedGridVar
 const yKwh = yBaseKwh + dData.kwh + Number(settings.offset_year_kwh || 0);
 const yTibberVarKr = yBaseTibberKr + dData.tibberKr + Number(settings.offset_year_tibber_kr || 0);
 const yGridVarSumKr = yBaseGridVarKr + dData.gridVarKr;
-const yDayVals = Object.entries(this.history.dailyAvgSpot).filter(([k]) => k.startsWith(yearKey)).map(([, v]) => v);
-const yAvgSpotOre = yDayVals.length > 0
-? (yDayVals.reduce((a, b) => a + b, 0) / yDayVals.length)
-: (yData.spotCount > 0 ? yData.spotSumOre / yData.spotCount : mAvgSpotOre);
+const yClosedVals = Object.entries(this.history.dailyAvgSpot).filter(([k]) => k.startsWith(yearKey) && k < dayKey).map(([, v]) => v); const yTotalHrs = (yClosedVals.length * 24) + elapsedHrsToday; const yAvgSpotOre = yTotalHrs > 0 ? ((yClosedVals.reduce((a, b) => a + b, 0) * 24) + (elapsedSpotToday * elapsedHrsToday)) / yTotalHrs : (yData.spotCount > 0 ? yData.spotSumOre / yData.spotCount : mAvgSpotOre);
 const myYearOre = yKwh > 0 ? (yTibberVarKr * 100) / yKwh : myMonthOre;
 const yearWithoutQuarterKr = (yKwh * (yAvgSpotOre + fixedMarkupIncVat)) / 100;
 const yearSavedKr = yTibberVarKr - yearWithoutQuarterKr;
@@ -1021,8 +1015,7 @@ const peak = mStr === monthKey ? monthPeakKw : this.getMonthlyPowerPeakKw(mStr, 
 yearPowerFeeTotalKr += peak * powerFeeKrPerKwIncVat;
 }
 }
-const yearGridTotalKr = yGridVarSumKr + ((Number(settings.offset_year_kwh || 0) * gridVarRateIncVat) / 100) + (gridFixedMonthKr * monthsElapsed) + yearPowerFeeTotalKr;
-const yearTotalKr = yTibberVarKr + (tibberFixedMonthKr * monthsElapsed) + yearGridTotalKr;
+const completedMonths = Math.max(0, monthsElapsed - 1); const yearFixedMult = completedMonths + monthProgress; const yearGridTotalKr = yGridVarSumKr + ((Number(settings.offset_year_kwh || 0) * gridVarRateIncVat) / 100) + (gridFixedMonthKr * yearFixedMult) + yearPowerFeeTotalKr; const yearTotalKr = yTibberVarKr + (tibberFixedMonthKr * yearFixedMult) + yearGridTotalKr;
 const round2 = v => Math.round(v * 100) / 100;
 await this.setCapabilityValue('measure_price_now', round2(spotNowOre + fixedMarkupIncVat));
 await this.setCapabilityValue('measure_price_avg_day', round2(dayAvgSpotOre + fixedMarkupIncVat));
@@ -1033,8 +1026,8 @@ await this.setCapabilityValue('meter_kwh_day', round2(dData.kwh));
 await this.setCapabilityValue('meter_kwh_month', round2(mKwh));
 await this.setCapabilityValue('meter_kwh_year', round2(yKwh));
 await this.setCapabilityValue('meter_cost_tibber_day', round2(dData.tibberKr));
-await this.setCapabilityValue('meter_cost_tibber_month', round2(mTibberVarKr + tibberFixedMonthKr));
-await this.setCapabilityValue('meter_cost_tibber_year', round2(yTibberVarKr + (tibberFixedMonthKr * monthsElapsed)));
+await this.setCapabilityValue('meter_cost_tibber_month', round2(mTibberVarKr + (tibberFixedMonthKr * monthProgress)));
+await this.setCapabilityValue('meter_cost_tibber_year', round2(yTibberVarKr + (tibberFixedMonthKr * yearFixedMult)));
 await this.setCapabilityValue('meter_cost_saved_day', round2(daySavedKr));
 await this.setCapabilityValue('meter_cost_saved_month', round2(monthSavedKr));
 await this.setCapabilityValue('meter_cost_saved_year', round2(yearSavedKr));
@@ -1045,12 +1038,22 @@ if (this.hasCapability('measure_peak_kw_month')) {
 await this.setCapabilityValue('measure_peak_kw_month', round2(monthPeakKw));
 }
 const marketMonthAvgIncVat = mAvgSpotOre + fixedMarkupIncVat;
-const dayOfMonth = Math.max(1, Number(dayKey.slice(8, 10)));
-const hourNow = Number(qKey.slice(11, 13)) + (Number(qKey.slice(14, 16)) / 60);
-const elapsedHours = Math.max(1, ((dayOfMonth - 1) * 24) + hourNow);
+const elapsedHours = Math.max(0.25, ((dayOfMonthNow - 1) * 24) + hourOfDayNow);
 const totalMonthHours = daysInCurrMonth * 24;
+const remHours = Math.max(0, totalMonthHours - elapsedHours);
 const monthVarSoFarKr = mTibberVarKr + mGridVarSumKr + ((Number(settings.offset_month_kwh || 0) * gridVarRateIncVat) / 100);
-const estMonthTotalKr = ((monthVarSoFarKr / elapsedHours) * totalMonthHours) + tibberFixedMonthKr + gridFixedMonthKr + monthPowerFeeKr;
+const recent7Days = Object.entries(this.history.days || {}).filter(([k, v]) => k < dayKey && v && v.kwh > 0).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 7);
+const avgKwhPerHr7d = recent7Days.length > 0 ? (recent7Days.reduce((acc, [, v]) => acc + v.kwh, 0) / (recent7Days.length * 24)) : (mKwh / elapsedHours);
+const monthWeight = Math.min(1, elapsedHours / (7 * 24));
+const blendedKwhPerHr = (monthWeight * (mKwh / elapsedHours)) + ((1 - monthWeight) * avgKwhPerHr7d);
+const remTodayQ = dayPrices.filter(p => p.key > qKey);
+const knownFutureHrs = Math.min(remHours, remTodayQ.length * 0.25);
+const knownFutureSpotIncVat = remTodayQ.length > 0 ? (remTodayQ.reduce((a, b) => a + b.ore, 0) / remTodayQ.length) * vatMult : spotNowOre;
+const smartMyRateOre = mKwh >= 10 ? myMonthOre : ((knownFutureSpotIncVat + fixedMarkupIncVat) * 0.92);
+const knownFutureKr = (blendedKwhPerHr * knownFutureHrs * (knownFutureSpotIncVat + fixedMarkupIncVat + gridVarRateIncVat)) / 100;
+const restMonthHrs = Math.max(0, remHours - knownFutureHrs);
+const restMonthKr = (blendedKwhPerHr * restMonthHrs * (smartMyRateOre + gridVarRateIncVat)) / 100;
+const estMonthTotalKr = monthVarSoFarKr + knownFutureKr + restMonthKr + tibberFixedMonthKr + gridFixedMonthKr + monthPowerFeeKr;
 let priceLevelLabel = 'Normal';
 let minRemOre = spotNowOre + fixedMarkupIncVat;
 if (dayPrices.length > 0) {
